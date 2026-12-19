@@ -17,13 +17,22 @@ repos:
     rev: v6.0.0
     hooks:
     -   id: check-added-large-files
-        args: [--maxkb, '50000']
-    -   id: check-ast
+        args: [--maxkb, '10000']
+    -   id: check-case-conflict
+    -   id: check-executables-have-shebangs
+    -   id: check-illegal-windows-names
     -   id: check-json
-    -   id: check-yaml
     -   id: check-merge-conflict
+    -   id: check-shebang-scripts-are-executable
+    -   id: check-toml
+    -   id: check-yaml
     -   id: debug-statements
+    -   id: detect-private-key
     -   id: end-of-file-fixer
+    -   id: fix-byte-order-marker
+    -   id: mixed-line-ending
+        args: [--fix=lf]
+    -   id: no-commit-to-branch
     -   id: trailing-whitespace
 
 -   repo: https://github.com/astral-sh/ruff-pre-commit
