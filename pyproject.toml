@@ -56,17 +56,27 @@ pre-commit = "^4.5.1"
 
 [tool.ruff]
 line-length = 88
-lint.select = ["E", "F", "I", "D", "ANN"]  # E = pycodestyle, F = pyflakes, I = isort, D = pydocstyle, ANN = flake8-annotations
-lint.ignore = ["E501", "E266", "D401", "D105"]
 fix = true
-unsafe-fixes = true
+extend-exclude = ["*.md"]  # keep ruff off the Python examples in the Markdown docs
+
+[tool.ruff.lint]
+# Families are selected whole: after updating ruff, review the rules newly added to them.
+select = ["E", "F", "I", "D", "ANN"]
+ignore = [
+    "E501",     # line length: not yet enforced
+    "D105",     # magic-method docstrings would be filler
+]
+unfixable = ["B905"]  # its fix adds strict=False, which only silences it: choose by hand
 
 [tool.ruff.lint.pydocstyle]
 convention = "numpy"
 
 [tool.ruff.lint.per-file-ignores]
-"tests/*" = ["D100", "D103", "ANN"]  # Ignore docstrings and all type annotations in tests
-"docs/*" = ["D100", "ANN"]  # Ignore docstrings and type annotations in docs (because conf.py isn't a real python package file)
+"tests/*" = [
+    "ANN",      # annotations: pytest injects fixtures and parameters by name
+    "D103",     # docstrings on module-level test functions: the names say it
+    "D401",     # docstring summaries: fixtures and helpers read better as noun phrases
+]
 
 [tool.pytest.ini_options]
 filterwarnings = [

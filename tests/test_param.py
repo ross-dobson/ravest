@@ -1,3 +1,4 @@
+"""Tests for parameters, parameterisation conversions and their labels."""
 import numpy as np
 import pytest
 

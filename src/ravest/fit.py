@@ -1606,7 +1606,7 @@ class Fitter:
         return {name: flat_samples[:, i] for i, name in enumerate(param_names)}
 
     def get_sampler_lnprob(self, discard_start: int = 0, discard_end: int = 0, thin: int = 1, flat: bool = False) -> np.ndarray:
-        """Returns the log probability at each step of the sampler.
+        """Return the log probability at each step of the sampler.
 
         Parameters
         ----------
@@ -2287,7 +2287,9 @@ class Fitter:
         plt.show()
 
     def _plot_rv(self, params: Dict[str, float], title: str = "RV Model", ylabel_main: str | None = "Radial velocity [m s$^{-1}$]", xlabel: str | None = "Time [days]", ylabel_residuals: str | None = "Residuals [m s$^{-1}$]", xlim: tuple | None = None, ylim: tuple | None = None, res_xlim: tuple | None = None, res_ylim: tuple | None = None, n_smooth: int = 1000, save: bool = False, fname: str = "rv_plot.png", dpi: int = 100) -> None:
-        """Helper function to plot RV model with given parameters.
+        """Plot the RV model with the given parameters.
+
+        Shared helper for plot_MAP_rv, plot_custom_rv and plot_best_sample_rv.
 
         Parameters
         ----------
@@ -2443,7 +2445,9 @@ class Fitter:
         plt.show()
 
     def _plot_phase(self, planet_letter: str, params: Dict[str, float], title: str | None = None, ylabel_main: str | None = "Radial velocity [m s$^{-1}$]", xlabel: str | None = "Orbital phase", ylabel_residuals: str | None = "Residuals [m s$^{-1}$]", ylim: tuple | None = None, res_ylim: tuple | None = None, save: bool = False, fname: str = "phase_plot.png", dpi: int = 100, n_smooth: int = 1000) -> None:
-        """Helper function to plot phase-folded RV model for a single planet with given parameters.
+        """Plot the phase-folded RV model for a single planet with the given parameters.
+
+        Shared helper for plot_MAP_phase, plot_custom_phase and plot_best_sample_phase.
 
         Parameters
         ----------
@@ -4475,7 +4479,9 @@ class GPFitter(Fitter):
         return float(self._compute_gp_chi2(kernel, gp_ll.jax_time, velerr_jitter_squared, residuals))
 
     def _plot_rv(self, params: Dict[str, float], title: str = "RV Model", ylabel_main: str | None = "Radial velocity [m s$^{-1}$]", xlabel: str | None = "Time [days]", ylabel_residuals: str | None = "Residuals [m s$^{-1}$]", xlim: tuple | None = None, ylim: tuple | None = None, res_xlim: tuple | None = None, res_ylim: tuple | None = None, n_smooth: int = 1000, save: bool = False, fname: str = "rv_plot.png", dpi: int = 100) -> None:
-        """Helper function to plot RV model with given parameters.
+        """Plot the RV model with the given parameters.
+
+        Shared helper for plot_MAP_rv, plot_custom_rv and plot_best_sample_rv.
 
         For GP fitting, this plots both the mean model (planets + trend)
         and the GP component. The GP component is predicted at smooth time points
@@ -4690,7 +4696,9 @@ class GPFitter(Fitter):
         plt.show()
 
     def _plot_phase(self, planet_letter: str, params: Dict[str, float], title: str | None = None, ylabel_main: str | None = "Radial velocity [m s$^{-1}$]", xlabel: str | None = "Orbital phase", ylabel_residuals: str | None = "Residuals [m s$^{-1}$]", ylim: tuple | None = None, res_ylim: tuple | None = None, save: bool = False, fname: str = "phase_plot.png", dpi: int = 100, n_smooth: int = 1000) -> None:
-        """Helper function to plot phase-folded RV model for a single planet with given parameters.
+        """Plot the phase-folded RV model for a single planet with the given parameters.
+
+        Shared helper for plot_MAP_phase, plot_custom_phase and plot_best_sample_phase.
 
         For GP fitting, this handles the challenge that the GP component cannot be
         easily separated per planet. The approach is to show the target planet signal

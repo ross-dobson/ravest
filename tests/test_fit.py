@@ -1,3 +1,4 @@
+"""Tests for Fitter and GPFitter: data, log-probabilities, MCMC, convergence and RV calculations."""
 import inspect
 import logging
 import os

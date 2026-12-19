@@ -1,3 +1,4 @@
+"""Tests for the RV model: Planet, Star, Instrument, Trend and the Kepler solver."""
 import re
 
 import numpy as np
