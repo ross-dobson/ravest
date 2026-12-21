@@ -629,7 +629,7 @@ class Fitter:
     @property
     def fixed_params_values_dict(self) -> dict[str, float]:
         """Fixed parameters as dict mapping names to just the values."""
-        return dict(zip(self.fixed_params_names, self.fixed_params_values))
+        return dict(zip(self.fixed_params_names, self.fixed_params_values, strict=True))
 
     def _build_log_posterior(self) -> "LogPosterior":
         """Build the log posterior from the fitter's current params, priors and data.
@@ -713,10 +713,10 @@ class Fitter:
 
         if map_results.success is False:
             print(map_results)
-            warnings.warn("MAP did not succeed. Check the initial values of the parameters, and the prior functions.")
+            warnings.warn("MAP did not succeed. Check the initial values of the parameters, and the prior functions.", stacklevel=2)
 
         # Print results as dictionary (to show param names too)
-        map_results_dict = dict(zip(self.free_params_names, map_results.x))
+        map_results_dict = dict(zip(self.free_params_names, map_results.x, strict=True))
         print("MAP parameter results:", map_results_dict)
 
         # Return the scipy OptimizeResult object so that user can inspect fully if needed
@@ -933,7 +933,7 @@ class Fitter:
                 # Check astrophysical validity and prior compliance
                 try:
                     # Convert walker position to full parameter dict (free + fixed)
-                    free_params_dict = dict(zip(self.free_params_names, walker_position))
+                    free_params_dict = dict(zip(self.free_params_names, walker_position, strict=True))
                     all_params_dict = self.fixed_params_values_dict | free_params_dict
 
                     # Check astrophysical validity
@@ -1047,7 +1047,7 @@ class Fitter:
 
         # Validate centre point first
         try:
-            free_params_dict = dict(zip(self.free_params_names, centre))
+            free_params_dict = dict(zip(self.free_params_names, centre, strict=True))
             all_params_dict = self.fixed_params_values_dict | free_params_dict
 
             # Check astrophysical validity
@@ -1064,7 +1064,7 @@ class Fitter:
                 print(f"Centre point validated (log_prior = {log_prior})")
 
         except ValueError as e:
-            raise ValueError(f"Supplied centre point is not valid: {e}")
+            raise ValueError(f"Supplied centre point is not valid: {e}") from e
 
         # Generate walker positions around centre
         mcmc_init = []
@@ -1101,7 +1101,7 @@ class Fitter:
 
                 # Validate this walker position
                 try:
-                    free_params_dict = dict(zip(self.free_params_names, walker_position))
+                    free_params_dict = dict(zip(self.free_params_names, walker_position, strict=True))
                     all_params_dict = self.fixed_params_values_dict | free_params_dict
 
                     # Check astrophysical validity
@@ -1271,7 +1271,7 @@ class Fitter:
         # Validate every walker position for astrophysical validity and prior compliance
         # (we don't want to start any chains in invalid parameter space)
         for i, walker_position in enumerate(initial_positions):
-            walker_params_dict = dict(zip(self.free_params_names, walker_position))
+            walker_params_dict = dict(zip(self.free_params_names, walker_position, strict=True))
             all_params_dict = self.fixed_params_values_dict | walker_params_dict
 
             # Check astrophysical validity
@@ -1352,7 +1352,7 @@ class Fitter:
             converged = False
             previous_tau = None
 
-            for sample in sampler.sample(initial_state=initial_positions, iterations=max_steps, progress=progress):
+            for _sample in sampler.sample(initial_state=initial_positions, iterations=max_steps, progress=progress):
                 # Check at first_check_iteration, then every convergence_check_interval steps
                 steps_since_first_check = sampler.iteration - first_check_iteration
                 if steps_since_first_check < 0 or steps_since_first_check % convergence_check_interval != 0:
@@ -1454,13 +1454,13 @@ class Fitter:
 
         # Parameters whose chain is not longer than 50 * tau
         long_enough = step > 50 * tau
-        too_long = [name for name, ok in zip(names, long_enough) if not ok]
+        too_long = [name for name, ok in zip(names, long_enough, strict=True) if not ok]
         if too_long:
             failures.append(f"tau too long for {', '.join(too_long)} (needs < {step / 50:.1f}, N/50)")
 
         # Parameters whose tau changed by 1% or more since the previous check
         stable = np.abs(previous_tau - tau) / tau < 0.01
-        unstable = [name for name, ok in zip(names, stable) if not ok]
+        unstable = [name for name, ok in zip(names, stable, strict=True) if not ok]
         if unstable:
             failures.append(f"tau not yet stable to 1% for {', '.join(unstable)}")
 
@@ -1780,7 +1780,7 @@ class Fitter:
                     f"(expecting {len(self.free_params_names)} values for {self.free_params_names})"
                 )
 
-            free_dict = dict(zip(self.free_params_names, free_params))
+            free_dict = dict(zip(self.free_params_names, free_params, strict=True))
             all_params = self.fixed_params_values_dict | free_dict
 
         return {name: all_params[name] for name in self.params}
@@ -1918,7 +1918,7 @@ class Fitter:
         best_values = samples[best_idx]
 
         # Return as dictionary
-        return dict(zip(self.free_params_names, best_values))
+        return dict(zip(self.free_params_names, best_values, strict=True))
 
     def calculate_autocorr_estimates(self, start: int = 15000, interval: int = 1000) -> dict[int, np.ndarray]:
         """Estimate the autocorrelation time at regular steps of the finished chain.
@@ -2093,7 +2093,7 @@ class Fitter:
                         logging.warning(f"Parameter '{param}' not found in free parameters, skipping")
 
             # Plot individual parameter taus
-            for i, param_name in zip(indices_to_plot, params_to_plot):
+            for i, param_name in zip(indices_to_plot, params_to_plot, strict=True):
                 ax.plot(iterations, tau_history[:, i], alpha=0.7, label=param_key_to_latex(param_name))
 
         ax.set_xlim(0, iterations.max())
@@ -3453,7 +3453,7 @@ class Fitter:
             Resolution for saving (default: 100)
         """
         # Get MAP parameter values from the optimization result
-        map_params = dict(zip(self.free_params_names, map_result.x))
+        map_params = dict(zip(self.free_params_names, map_result.x, strict=True))
 
         # Combine with fixed parameters
         all_params = self.fixed_params_values_dict | map_params
@@ -3496,7 +3496,7 @@ class Fitter:
             Resolution for saving (default: 100)
         """
         # Get MAP parameter values from the optimization result
-        map_params = dict(zip(self.free_params_names, map_result.x))
+        map_params = dict(zip(self.free_params_names, map_result.x, strict=True))
 
         # Combine with fixed parameters
         all_params = self.fixed_params_values_dict | map_params
@@ -4052,7 +4052,7 @@ class LogPosterior:
         """
         # Create dicts from the names and values
         # (Assumes the order of names matches the order of values)
-        free_params_dict = dict(zip(self.free_params_names, free_params_vals))
+        free_params_dict = dict(zip(self.free_params_names, free_params_vals, strict=True))
 
         # Calculate *negative* log_probability (MAP is backwards from MCMC)
         logprob = self.log_probability(free_params_dict)

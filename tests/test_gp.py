@@ -430,7 +430,7 @@ class TestCeleriteQPQuasiSeparable:
     @staticmethod
     def values(case: tuple) -> dict:
         """The CeleriteQP's hyperparameters (gp_A, gp_P, gp_lambda, gp_C) from case."""
-        return dict(zip(EXPECTED_PARAM_NAMES["CeleriteQP_QuasiSeparable"], case))
+        return dict(zip(EXPECTED_PARAM_NAMES["CeleriteQP_QuasiSeparable"], case, strict=True))
 
     @pytest.mark.parametrize("case", CASES)
     def test_closed_form(self, case) -> None:

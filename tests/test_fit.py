@@ -1526,7 +1526,7 @@ class TestCalculateAutocorrEstimates:
 
         expected_lines = []
         previous = None
-        for step, tau in zip([100, 150, 200, 250, 300], taus):
+        for step, tau in zip([100, 150, 200, 250, 300], taus, strict=True):
             expected_lines.append(Fitter._assess_convergence(step, np.array(tau), previous, fitted.free_params_names)[1])
             previous = np.array(tau)
         messages = [r.getMessage() for r in caplog.records]
@@ -4840,7 +4840,7 @@ class TestParamsDictOrder:
 
     def test_build_params_dict_from_dict(self, plot_fitter) -> None:
         """Free values given as a dict, in any order: keys still follow fitter.params."""
-        free = dict(reversed(list(zip(plot_fitter.free_params_names, plot_fitter.free_params_values))))
+        free = dict(reversed(list(zip(plot_fitter.free_params_names, plot_fitter.free_params_values, strict=True))))
 
         point = plot_fitter.build_params_dict(free)
 
