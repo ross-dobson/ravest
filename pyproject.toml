@@ -61,7 +61,7 @@ extend-exclude = ["*.md"]  # keep ruff off the Python examples in the Markdown d
 
 [tool.ruff.lint]
 # Families are selected whole: after updating ruff, review the rules newly added to them.
-select = ["E", "F", "I", "D", "ANN", "UP", "PT"]
+select = ["E", "F", "I", "D", "ANN", "UP", "PT", "RUF"]
 ignore = [
     "E501",     # line length: not yet enforced
     "D105",     # magic-method docstrings would be filler
@@ -76,6 +76,7 @@ convention = "numpy"
     "ANN",      # annotations: pytest injects fixtures and parameters by name
     "D103",     # docstrings on module-level test functions: the names say it
     "D401",     # docstring summaries: fixtures and helpers read better as noun phrases
+    "RUF012",   # class-level constant tables: ClassVar annotations would be noise
 ]
 
 [tool.pytest.ini_options]

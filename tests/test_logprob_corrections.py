@@ -312,7 +312,7 @@ class TestUnsupportedPriorRaises:
         fitter.params = params
         fitter.priors = priors
 
-        with pytest.raises(NotImplementedError, match="e_b.*w_b"):
+        with pytest.raises(NotImplementedError, match=r"e_b.*w_b"):
             _build_log_posterior(fitter)
 
 

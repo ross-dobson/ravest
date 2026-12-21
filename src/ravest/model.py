@@ -722,7 +722,7 @@ class Star:
         sort_inds = np.argsort(t)
         t_sorted = t[sort_inds]
         tlin = np.linspace(t_sorted[0], t_sorted[-1], 1000)
-        fig, axs = plt.subplots(2+self.num_planets, 1,
+        _fig, axs = plt.subplots(2+self.num_planets, 1,
                                 figsize=(10, (2*10/3)+(self.num_planets*10/3)),
                                 constrained_layout=True)
 

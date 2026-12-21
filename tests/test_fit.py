@@ -172,7 +172,7 @@ class TestFitter:
 
         params = {"P_b": Parameter(2.0, fixed=False)}  # Too few params
 
-        with pytest.raises(ValueError, match="Missing required parameters.*Expected 9 parameters, got 1"):
+        with pytest.raises(ValueError, match=r"Missing required parameters.*Expected 9 parameters, got 1"):
             fitter.params = params
 
     def test_add_params_missing_planetary_param(self, test_data, test_circular_params) -> None:
@@ -184,7 +184,7 @@ class TestFitter:
         params = test_circular_params.copy()
         del params["P_b"]  # Remove required parameter
 
-        with pytest.raises(ValueError, match="Missing required parameters.*Expected 9 parameters, got 8"):
+        with pytest.raises(ValueError, match=r"Missing required parameters.*Expected 9 parameters, got 8"):
             fitter.params = params
 
     def test_add_params_unexpected_param(self, test_data, test_circular_params) -> None:
@@ -197,7 +197,7 @@ class TestFitter:
         params["invalid_param"] = Parameter(1.0, fixed=False)  # Add unexpected parameter
 
         # Should raise generic unexpected-parameter error, NOT the legacy g/jit hint
-        with pytest.raises(ValueError, match="Unexpected parameters.*Expected 9 parameters, got 10"):
+        with pytest.raises(ValueError, match=r"Unexpected parameters.*Expected 9 parameters, got 10"):
             fitter.params = params
 
     def test_add_params_legacy_only(self, test_data) -> None:
@@ -229,7 +229,7 @@ class TestFitter:
         params["g"] = Parameter(0.0, fixed=False)
         params["jit"] = Parameter(1.0, fixed=False)
 
-        with pytest.raises(ValueError, match="Single-instrument 'g' and 'jit' parameters are no longer supported.*g_HARPS.*jit_HARPS"):
+        with pytest.raises(ValueError, match=r"Single-instrument 'g' and 'jit' parameters are no longer supported.*g_HARPS.*jit_HARPS"):
             fitter.params = params
 
     def test_add_params_legacy_partial_multi_instrument(self, test_data_multi_instrument, test_circular_params_multi_instrument) -> None:
@@ -292,7 +292,7 @@ class TestFitter:
         priors = {"K_b": ravest.prior.Uniform(0, 20)}  # Missing jit_HARPS prior
 
         fitter.params = params
-        with pytest.raises(ValueError, match="Missing priors for parameters.*jit_HARPS"):
+        with pytest.raises(ValueError, match=r"Missing priors for parameters.*jit_HARPS"):
             fitter.priors = priors
 
     def test_add_priors_invalid_initial_value(self, test_data, test_circular_params, test_simple_priors) -> None:
@@ -306,7 +306,7 @@ class TestFitter:
         priors = test_simple_priors
 
         fitter.params = params
-        with pytest.raises(ValueError, match="Initial value 25.0 of parameter K_b is invalid"):
+        with pytest.raises(ValueError, match=re.escape("Initial value 25.0 of parameter K_b is invalid")):
             fitter.priors = priors
 
     def test_add_priors_too_many_warning(self, test_data, test_circular_params) -> None:
@@ -325,7 +325,7 @@ class TestFitter:
             "P_b": ravest.prior.Uniform(1, 5),  # This is fixed!
         }
 
-        with pytest.raises(ValueError, match="Unexpected priors.*P_b"):
+        with pytest.raises(ValueError, match=r"Unexpected priors.*P_b"):
             fitter.priors = priors
 
     def test_get_free_params(self, test_data, test_circular_params) -> None:
@@ -1530,8 +1530,9 @@ class TestCalculateAutocorrEstimates:
             expected_lines.append(Fitter._assess_convergence(step, np.array(tau), previous, fitted.free_params_names)[1])
             previous = np.array(tau)
         messages = [r.getMessage() for r in caplog.records]
-        assert messages == expected_lines + [
-            "Autocorrelation estimates at 5 steps (100 to 300); both convergence tests first passed at step 200."
+        assert messages == [
+            *expected_lines,
+            "Autocorrelation estimates at 5 steps (100 to 300); both convergence tests first passed at step 200.",
         ]
         assert messages[2].endswith("Converged.")
         assert messages[3].endswith("Not converged.")
@@ -2500,10 +2501,10 @@ class TestLogProbSignatures:
     SETUP = ["priors", "fixed_params", "free_params_names"]
     DATA = ["time", "vel", "velerr", "instrument", "unique_instruments", "t0"]
     ORDER = {
-        LogPosterior: MODEL + SETUP + DATA,
-        GPLogPosterior: MODEL + ["gp_kernel"] + SETUP + DATA,
-        LogLikelihood: MODEL + DATA,
-        GPLogLikelihood: MODEL + ["gp_kernel"] + DATA,
+        LogPosterior: [*MODEL, *SETUP, *DATA],
+        GPLogPosterior: [*MODEL, "gp_kernel", *SETUP, *DATA],
+        LogLikelihood: [*MODEL, *DATA],
+        GPLogLikelihood: [*MODEL, "gp_kernel", *DATA],
     }
     CLASSES = list(ORDER)
     IDS = [cls.__name__ for cls in CLASSES]
@@ -2632,7 +2633,7 @@ class TestGPFitter:
             "gp_lambda_e": Parameter(50.0, fixed=False),
         }
 
-        with pytest.raises(ValueError, match="Missing required parameters.*gp_"):
+        with pytest.raises(ValueError, match=r"Missing required parameters.*gp_"):
             fitter.params = params
 
     def test_params_unexpected_gp_name(self, test_gp_data, test_gp_all_params) -> None:
@@ -2640,7 +2641,7 @@ class TestGPFitter:
         fitter = self._fitter(test_gp_data)
         params = test_gp_all_params | {"gp_scale": Parameter(1.0, fixed=False)}
 
-        with pytest.raises(ValueError, match="Unexpected parameters.*gp_scale"):
+        with pytest.raises(ValueError, match=r"Unexpected parameters.*gp_scale"):
             fitter.params = params
 
     @pytest.mark.parametrize(("name", "value"), [("gp_A", 0.0), ("gp_lambda_e", -1.0), ("gp_P", np.inf)])
@@ -2676,7 +2677,7 @@ class TestGPFitter:
         priors = dict(test_gp_all_priors)
         del priors["gp_P"]
 
-        with pytest.raises(ValueError, match="Missing priors for parameters.*gp_P"):
+        with pytest.raises(ValueError, match=r"Missing priors for parameters.*gp_P"):
             fitter.priors = priors
 
     def test_add_priors_for_fixed_gp_param_rejected(self, test_gp_data, test_gp_all_params,
@@ -2685,7 +2686,7 @@ class TestGPFitter:
         fitter = self._fitter(test_gp_data)
         fitter.params = test_gp_all_params | {"gp_lambda_p": Parameter(0.5, fixed=True)}
 
-        with pytest.raises(ValueError, match="Unexpected priors.*gp_lambda_p"):
+        with pytest.raises(ValueError, match=r"Unexpected priors.*gp_lambda_p"):
             fitter.priors = test_gp_all_priors
 
     def test_add_priors_gp_initial_value_outside_prior(self, test_gp_data, test_gp_all_params,
@@ -2694,7 +2695,7 @@ class TestGPFitter:
         fitter = self._fitter(test_gp_data)
         fitter.params = test_gp_all_params | {"gp_P": Parameter(60.0, fixed=False)}
 
-        with pytest.raises(ValueError, match="Initial value 60.0 of parameter gp_P is invalid"):
+        with pytest.raises(ValueError, match=re.escape("Initial value 60.0 of parameter gp_P is invalid")):
             fitter.priors = test_gp_all_priors
 
     def test_get_free_params(self, test_gp_data, test_gp_all_params) -> None:
@@ -2732,7 +2733,7 @@ class TestGPFitter:
         fitter = self._fitter(test_gp_data)
         params = {"P_b": Parameter(2.0, fixed=False)}  # Too few params
 
-        with pytest.raises(ValueError, match="Missing required parameters.*Expected 13 parameters, got 1"):
+        with pytest.raises(ValueError, match=r"Missing required parameters.*Expected 13 parameters, got 1"):
             fitter.params = params
 
     def test_add_params_missing_planetary_param(self, test_gp_data, test_gp_all_params) -> None:
@@ -2741,7 +2742,7 @@ class TestGPFitter:
         params = dict(test_gp_all_params)
         del params["P_b"]
 
-        with pytest.raises(ValueError, match="Missing required parameters.*Expected 13 parameters, got 12"):
+        with pytest.raises(ValueError, match=r"Missing required parameters.*Expected 13 parameters, got 12"):
             fitter.params = params
 
     def test_add_params_unexpected_param(self, test_gp_data, test_gp_all_params) -> None:
@@ -2749,7 +2750,7 @@ class TestGPFitter:
         fitter = self._fitter(test_gp_data)
         params = test_gp_all_params | {"invalid_param": Parameter(1.0, fixed=False)}
 
-        with pytest.raises(ValueError, match="Unexpected parameters.*Expected 13 parameters, got 14"):
+        with pytest.raises(ValueError, match=r"Unexpected parameters.*Expected 13 parameters, got 14"):
             fitter.params = params
 
     def test_add_priors_missing_prior(self, test_gp_data, test_gp_all_params, test_gp_hyperpriors) -> None:
@@ -2758,7 +2759,7 @@ class TestGPFitter:
         fitter.params = test_gp_all_params
         priors = {"K_b": ravest.prior.Uniform(0, 20)} | test_gp_hyperpriors  # Missing jit_HARPS prior
 
-        with pytest.raises(ValueError, match="Missing priors for parameters.*jit_HARPS"):
+        with pytest.raises(ValueError, match=r"Missing priors for parameters.*jit_HARPS"):
             fitter.priors = priors
 
     def test_add_priors_invalid_initial_value(self, test_gp_data, test_gp_all_params, test_gp_all_priors) -> None:
@@ -2766,7 +2767,7 @@ class TestGPFitter:
         fitter = self._fitter(test_gp_data)
         fitter.params = test_gp_all_params | {"K_b": Parameter(25.0, fixed=False)}  # Outside uniform prior [0, 20]
 
-        with pytest.raises(ValueError, match="Initial value 25.0 of parameter K_b is invalid"):
+        with pytest.raises(ValueError, match=re.escape("Initial value 25.0 of parameter K_b is invalid")):
             fitter.priors = test_gp_all_priors
 
     def test_add_priors_too_many_warning(self, test_gp_data, test_gp_all_params, test_gp_all_priors) -> None:
@@ -2775,7 +2776,7 @@ class TestGPFitter:
         fitter.params = test_gp_all_params
         priors = test_gp_all_priors | {"P_b": ravest.prior.Uniform(1, 5)}  # P_b is fixed!
 
-        with pytest.raises(ValueError, match="Unexpected priors.*P_b"):
+        with pytest.raises(ValueError, match=r"Unexpected priors.*P_b"):
             fitter.priors = priors
 
     def test_get_fixed_params(self, test_gp_data, test_gp_all_params) -> None:
@@ -4555,7 +4556,7 @@ class TestGPFitterSubclass:
 
 RV_PHASE_PLOTS = ["plot_MAP_rv", "plot_MAP_phase", "plot_custom_rv", "plot_custom_phase",
                   "plot_best_sample_rv", "plot_best_sample_phase", "plot_posterior_rv", "plot_posterior_phase"]
-ALL_PLOTS = RV_PHASE_PLOTS + ["plot_corner", "plot_chains", "plot_lnprob", "plot_autocorr_estimates"]
+ALL_PLOTS = [*RV_PHASE_PLOTS, "plot_corner", "plot_chains", "plot_lnprob", "plot_autocorr_estimates"]
 
 
 def _set_up_plot_fitter(name):

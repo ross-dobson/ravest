@@ -549,7 +549,7 @@ class TestMpsini:
         """Test invalid unit raises ValueError."""
         from ravest.model import calculate_mpsini
 
-        with pytest.raises(ValueError, match="Unit.*not valid.*'kg'.*'M_earth'.*'M_jupiter'"):
+        with pytest.raises(ValueError, match=r"Unit.*not valid.*'kg'.*'M_earth'.*'M_jupiter'"):
             calculate_mpsini(1.0, 10.0, 5.0, 0.0, unit="invalid")
 
     def test_mpsini_via_planet(self) -> None:
@@ -588,7 +588,7 @@ class TestFoldTimeSeries:
         period = 2.0
         t_ref = 0.0
 
-        phases, indices = fold_time_series(times, period, t_ref)
+        phases, _indices = fold_time_series(times, period, t_ref)
 
         # All phases should be in [-0.5, 0.5]
         assert np.all(phases >= -0.5)
@@ -604,7 +604,7 @@ class TestFoldTimeSeries:
         period = 2.0
         t_ref = 0.5
 
-        phases, indices = fold_time_series(times, period, t_ref)
+        _phases, indices = fold_time_series(times, period, t_ref)
 
         # Using indices on original data should give sorted result
         assert len(indices) == len(times)

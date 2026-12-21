@@ -256,7 +256,7 @@ class Fitter:
                  for par_name in self.parameterisation.pars]
         for inst in self.unique_instruments:
             order += [f"g_{inst}", f"jit_{inst}"]
-        return order + ["gd", "gdd"]
+        return [*order, "gd", "gdd"]
 
     def _validate_complete_params(self, params: dict[str, Parameter]) -> None:
         """Validate that params dict has required parameters, astrophysically valid values."""
@@ -2113,7 +2113,7 @@ class Fitter:
             print(f"Saved {fname}")
         plt.show()
 
-    def plot_chains(self, discard_start: int = 0, discard_end: int = 0, thin: int = 1, truths: list = None, title: str | None = "Chains plot", xlabel: str | None = "Step number", save: bool = False, fname: str = "chains_plot.png", dpi: int = 100) -> None:
+    def plot_chains(self, discard_start: int = 0, discard_end: int = 0, thin: int = 1, truths: list[float | None] | None = None, title: str | None = "Chains plot", xlabel: str | None = "Step number", save: bool = False, fname: str = "chains_plot.png", dpi: int = 100) -> None:
         """Plot MCMC chains for all free parameters.
 
         Displays the evolution of each free parameter across MCMC steps for all walkers.
@@ -2240,7 +2240,7 @@ class Fitter:
             print(f"Saved {fname}")
         plt.show()
 
-    def plot_corner(self, discard_start: int = 0, discard_end: int = 0, thin: int = 1, plot_datapoints: bool = False, truths: list[float] = None, title: str | None = "Corner plots", save: bool = False, fname: str = "corner_plot.png", dpi: int = 100) -> None:
+    def plot_corner(self, discard_start: int = 0, discard_end: int = 0, thin: int = 1, plot_datapoints: bool = False, truths: list[float] | None = None, title: str | None = "Corner plots", save: bool = False, fname: str = "corner_plot.png", dpi: int = 100) -> None:
         """Create a corner plot of MCMC samples.
 
         Parameters
@@ -4966,12 +4966,12 @@ class GPFitter(Fitter):
         params = samples_dict | self.fixed_params_values_dict
 
         # Report number of effective samples
-        n_samples = len(samples_dict[list(samples_dict.keys())[0]])
+        n_samples = len(next(iter(samples_dict.values())))
         print(f"Processing {n_samples} effective samples (after discard_start={discard_start}, discard_end={discard_end}, thin={thin})")
 
         # Calculate all planets + trend RVs for both obs and smooth times
-        rv_all_planets_trend_matrix_obs = np.zeros((len(samples_dict[list(samples_dict.keys())[0]]), len(self.time)))
-        rv_all_planets_trend_matrix_smooth = np.zeros((len(samples_dict[list(samples_dict.keys())[0]]), len(tsmooth)))
+        rv_all_planets_trend_matrix_obs = np.zeros((n_samples, len(self.time)))
+        rv_all_planets_trend_matrix_smooth = np.zeros((n_samples, len(tsmooth)))
 
         # Add all planets
         for planet_letter in self.planet_letters:
@@ -5220,7 +5220,7 @@ class GPFitter(Fitter):
         params = samples_dict | self.fixed_params_values_dict
 
         # Report number of effective samples
-        n_samples = len(samples_dict[list(samples_dict.keys())[0]])
+        n_samples = len(next(iter(samples_dict.values())))
         print(f"Processing {n_samples} effective samples (after discard_start={discard_start}, discard_end={discard_end}, thin={thin})")
 
         # Get per-instrument jitter for error bars (use median from samples)

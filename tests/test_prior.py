@@ -1,5 +1,6 @@
 """Tests for each prior distribution."""
 import json
+import re
 from pathlib import Path
 
 import numpy as np
@@ -55,11 +56,11 @@ class TestUniform:
     def test_uniform_init_invalid_bounds_order(self) -> None:
         """Test that lower >= upper raises ValueError."""
         # Lower equals upper
-        with pytest.raises(ValueError, match="Lower bound \\(5.0\\) must be less than upper bound \\(5.0\\)"):
+        with pytest.raises(ValueError, match=re.escape("Lower bound (5.0) must be less than upper bound (5.0)")):
             ravest.prior.Uniform(5.0, 5.0)
 
         # Lower greater than upper
-        with pytest.raises(ValueError, match="Lower bound \\(10.0\\) must be less than upper bound \\(5.0\\)"):
+        with pytest.raises(ValueError, match=re.escape("Lower bound (10.0) must be less than upper bound (5.0)")):
             ravest.prior.Uniform(10.0, 5.0)
 
     def test_uniform_init_nan_bounds(self) -> None:

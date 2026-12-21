@@ -1,4 +1,6 @@
 """Tests for parameters, parameterisation conversions and their labels."""
+import re
+
 import numpy as np
 import pytest
 
@@ -281,7 +283,7 @@ class TestArrayValidation:
     def test_validate_eccentricity_array_ge_one(self) -> None:
         """Test eccentricity validation with array value >= 1."""
         para = Parameterisation("P K e w Tp")
-        with pytest.raises(ValueError, match="some values >= 1.0"):
+        with pytest.raises(ValueError, match=re.escape("some values >= 1.0")):
             para._validate_eccentricity(np.array([0.0, 0.5, 1.0]))
 
     def test_validate_argument_periastron_array_valid(self) -> None:

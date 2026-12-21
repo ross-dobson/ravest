@@ -200,7 +200,7 @@ class TestUnsupportedPriorRaisesGP:
         }
         free_params_names = ["K_b", "secosw_b", "sesinw_b"]
 
-        with pytest.raises(NotImplementedError, match="e_b.*w_b"):
+        with pytest.raises(NotImplementedError, match=r"e_b.*w_b"):
             _build_gp_log_posterior(
                 ["b"], Parameterisation("P K secosw sesinw Tc"), priors, fixed_params, free_params_names, simple_gp_test_data
             )
