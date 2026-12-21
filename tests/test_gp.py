@@ -775,7 +775,7 @@ class TestKernelTable:
         """Finite, positive values for every name pass the value check."""
         GPKernel(kernel_type)._validate_hyperparams_values(kernel_values(kernel_type))
 
-    @pytest.mark.parametrize("bad_value, problem", [
+    @pytest.mark.parametrize(("bad_value", "problem"), [
         (0.0, "positive"), (-1.0, "positive"), (np.nan, "finite"), (np.inf, "finite"), (-np.inf, "finite"),
     ])
     @pytest.mark.parametrize("kernel_type", SUPPORTED_KERNELS)
@@ -912,7 +912,7 @@ def dense_log_likelihood(fitter: GPFitter, values: dict) -> float:
 class TestQuasiseparableTwins:
     """Each quasiseparable twin gives its dense kernel's numbers, on data in any order."""
 
-    @pytest.mark.parametrize("twin, dense", QUASISEPARABLE_TWINS.items())
+    @pytest.mark.parametrize(("twin", "dense"), QUASISEPARABLE_TWINS.items())
     def test_matrix_equals_dense(self, twin, dense) -> None:
         """Same covariance as the dense kernel, on the grid and on unsorted times."""
         np.testing.assert_allclose(kernel_matrix(twin), kernel_matrix(dense), rtol=1e-12)
@@ -921,7 +921,7 @@ class TestQuasiseparableTwins:
         np.testing.assert_allclose(np.asarray(GPKernel(twin).build_kernel(values)(times, times)),
                                    np.asarray(GPKernel(dense).build_kernel(values)(times, times)), rtol=1e-12)
 
-    @pytest.mark.parametrize("twin, dense", QUASISEPARABLE_TWINS.items())
+    @pytest.mark.parametrize(("twin", "dense"), QUASISEPARABLE_TWINS.items())
     def test_log_likelihood_equals_dense(self, twin, dense) -> None:
         """Data given instrument by instrument give the dense kernel's log-likelihood."""
         fitter, dense_fitter = (make_gp_fitter(k, by_instrument=True) for k in (twin, dense))
@@ -929,7 +929,7 @@ class TestQuasiseparableTwins:
         assert fitter.calculate_log_likelihood(values) == pytest.approx(
             dense_fitter.calculate_log_likelihood(values), rel=1e-12)
 
-    @pytest.mark.parametrize("twin, dense", QUASISEPARABLE_TWINS.items())
+    @pytest.mark.parametrize(("twin", "dense"), QUASISEPARABLE_TWINS.items())
     def test_prediction_equals_dense(self, twin, dense) -> None:
         """calculate_rv_gp_custom at unsorted times gives the dense kernel's prediction."""
         fitter, dense_fitter = (make_gp_fitter(k, planet=True, by_instrument=True) for k in (twin, dense))

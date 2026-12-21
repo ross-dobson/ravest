@@ -53,7 +53,7 @@ def good_star():
 
 
 def test_planet_letter_valueerror_if_multiple_letters() -> None:
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="must be a single lowercase letter"):
         Planet(
             letter="abcdefg",
             parameterisation=Parameterisation("P K e w Tp"),
@@ -62,13 +62,13 @@ def test_planet_letter_valueerror_if_multiple_letters() -> None:
 
 
 def test_planet_letter_valuerror_if_not_isalpha() -> None:
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="must be a single lowercase letter"):
         Planet(
             letter="!",
             parameterisation=Parameterisation("P K e w Tp"),
             params=known_params1(),
         )
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="must be a single lowercase letter"):
         Planet(
             letter="5",
             parameterisation=Parameterisation("P K e w Tp"),

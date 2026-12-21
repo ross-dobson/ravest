@@ -831,7 +831,7 @@ class TestFitterIntegration:
 
         # Set all parameters as fixed - no priors needed as there are no free params
         params = {k: Parameter(v.value, fixed=True) for k, v in test_circular_params.items()}
-        with pytest.warns(UserWarning):
+        with pytest.warns(UserWarning, match="All parameters are fixed"):
             fitter.params = params
 
         with pytest.raises(ValueError, match="no free parameters to optimise"):
@@ -844,7 +844,7 @@ class TestFitterIntegration:
         fitter.add_data(time, vel, velerr, instrument, t0=2.0)
 
         params = {k: Parameter(v.value, fixed=True) for k, v in test_circular_params.items()}
-        with pytest.warns(UserWarning):
+        with pytest.warns(UserWarning, match="All parameters are fixed"):
             fitter.params = params
 
         with pytest.raises(ValueError, match="no free parameters to sample"):
@@ -857,7 +857,7 @@ class TestFitterIntegration:
         fitter.add_data(time, vel, velerr, instrument, t0=2.0)
 
         params = {k: Parameter(v.value, fixed=True) for k, v in test_circular_params.items()}
-        with pytest.warns(UserWarning):
+        with pytest.warns(UserWarning, match="All parameters are fixed"):
             fitter.params = params
 
         dummy_positions = np.empty((10, 0))
@@ -1020,7 +1020,7 @@ class TestAdaptiveConvergence:
             )
 
     @pytest.mark.parametrize(
-        "start, interval, first_checks",
+        ("start", "interval", "first_checks"),
         [
             (150, 100, [150, 250]),  # start not a multiple of the interval
             (200, 100, [200, 300]),  # start a multiple of the interval
@@ -1038,7 +1038,7 @@ class TestAdaptiveConvergence:
         assert list(fitter.autocorr_history) == first_checks
 
     @pytest.mark.parametrize(
-        "start, interval, max_steps",
+        ("start", "interval", "max_steps"),
         [
             (150, 100, 150),  # first check exactly at max_steps
             (150, 100, 249),  # second check one step past max_steps
@@ -1332,7 +1332,7 @@ class TestAdaptiveConvergence:
             assert old_text not in all_text
 
     @pytest.mark.parametrize(
-        "start, interval, max_steps, expected",
+        ("start", "interval", "max_steps", "expected"),
         [
             (50, 300, 350, "Starting MCMC with convergence checks: maximum 350 steps, "
                            "checking convergence every 300 steps starting at step 50..."),
@@ -1475,7 +1475,7 @@ class TestCalculateAutocorrEstimates:
             assert np.array_equal(fitted.autocorr_history[step], tau)
 
     @pytest.mark.parametrize(
-        "start, interval, steps",
+        ("start", "interval", "steps"),
         [
             (0, 100, [100, 200, 300]),  # start 0: first estimate one interval in
             (100, 80, [100, 180, 260]),  # the chain's end needn't fall on an estimate
@@ -1548,7 +1548,7 @@ class TestCalculateAutocorrEstimates:
         )
 
     @pytest.mark.parametrize(
-        "start, interval, message",
+        ("start", "interval", "message"),
         [
             (100, 0, "interval must be a positive integer, got 0."),
             (-1, 50, "start must be a non-negative integer, got -1."),
@@ -1566,7 +1566,7 @@ class TestCalculateAutocorrEstimates:
     def test_failed_call_keeps_history(self, fitted):
         """A call that raises leaves the stored history as it was."""
         fitted.calculate_autocorr_estimates(start=100, interval=100)
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match="too few for two autocorrelation estimates"):
             fitted.calculate_autocorr_estimates(start=250, interval=100)
 
         assert list(fitted.autocorr_history) == [100, 200, 300]
@@ -1641,7 +1641,7 @@ class TestAssessConvergence:
         assert not converged
 
     @pytest.mark.parametrize(
-        "step, tau, previous_tau",
+        ("step", "tau", "previous_tau"),
         [
             (15000, [536.2, 120.0], None),
             (16000, [540.6, 125.0], [540.0, 124.0]),
@@ -2463,7 +2463,7 @@ class TestGPOneDictInternals:
         assert lp._negative_log_probability_for_MAP(values) == pytest.approx(
             -self.REFERENCE["A"], rel=1e-12)
 
-    @pytest.mark.parametrize("name, value", [("gp_P", 60.0), ("gp_A", -1.0)],
+    @pytest.mark.parametrize(("name", "value"), [("gp_P", 60.0), ("gp_A", -1.0)],
                              ids=["outside_prior", "unphysical"])
     def test_posterior_minus_inf_for_bad_gp_value(self, name, value) -> None:
         """A GP value outside its prior, or unphysical for the kernel, gives -inf."""
@@ -2552,7 +2552,7 @@ class TestLogProbSignatures:
         """Passing every argument by keyword constructs the object."""
         klass(**self._kwargs(klass))
 
-    @pytest.mark.parametrize("gp_class, partner", [(GPLogPosterior, LogPosterior),
+    @pytest.mark.parametrize(("gp_class", "partner"), [(GPLogPosterior, LogPosterior),
                                                    (GPLogLikelihood, LogLikelihood)],
                              ids=["GPLogPosterior", "GPLogLikelihood"])
     def test_gp_signature_is_partner_plus_gp_kernel(self, gp_class, partner) -> None:
@@ -2643,7 +2643,7 @@ class TestGPFitter:
         with pytest.raises(ValueError, match="Unexpected parameters.*gp_scale"):
             fitter.params = params
 
-    @pytest.mark.parametrize("name, value", [("gp_A", 0.0), ("gp_lambda_e", -1.0), ("gp_P", np.inf)])
+    @pytest.mark.parametrize(("name", "value"), [("gp_A", 0.0), ("gp_lambda_e", -1.0), ("gp_P", np.inf)])
     def test_params_invalid_gp_value(self, test_gp_data, test_gp_all_params, name, value) -> None:
         """GP values are checked on assignment: finite and, for the QP kernel, positive."""
         fitter = self._fitter(test_gp_data)
@@ -2808,7 +2808,7 @@ class TestGPFitter:
     @staticmethod
     def _all_fixed_fitter(data, all_params):
         fitter = TestGPFitter._fitter(data)
-        with pytest.warns(UserWarning):
+        with pytest.warns(UserWarning, match="All parameters are fixed"):
             fitter.params = {k: Parameter(v.value, fixed=True) for k, v in all_params.items()}
         return fitter
 
@@ -3606,7 +3606,8 @@ class TestWalkerInitialisationWidths:
         warnings_logged = [r for r in caplog.records if r.levelno >= logging.WARNING]
         assert warnings_logged == []
         debug_messages = " ".join(r.message for r in caplog.records)
-        assert "secosw_b" in debug_messages and "e_b" in debug_messages
+        assert "secosw_b" in debug_messages
+        assert "e_b" in debug_messages
 
     def test_transformed_parameterisation_still_draws_the_ball(self, test_data) -> None:
         """Making the secosw/sesinw case explicit did not change its numbers.
@@ -3692,7 +3693,8 @@ class TestWalkerInitialisationWidths:
 
         assert [r for r in caplog.records if r.levelno >= logging.WARNING] == []
         debug_messages = " ".join(r.message for r in caplog.records)
-        assert "secosw_b" in debug_messages and "e_b" in debug_messages
+        assert "secosw_b" in debug_messages
+        assert "e_b" in debug_messages
 
         centre = fitter.params["secosw_b"].value
         column = positions[:, fitter.free_params_names.index("secosw_b")]
@@ -3794,6 +3796,8 @@ class TestPriorPresenceValidation:
     def _call(fitter, entry_point, ndim):
         if entry_point == "find_map_estimate":
             fitter.find_map_estimate()
+        elif entry_point == "random":
+            fitter.generate_initial_walker_positions_random(nwalkers=2 * ndim)
         elif entry_point == "around_point":
             fitter.generate_initial_walker_positions_around_point(
                 centre=np.ones(ndim), nwalkers=2 * ndim
@@ -3844,15 +3848,12 @@ class TestPriorPresenceValidation:
         fitter.params = {"gp_A": Parameter(1.0, fixed=False)}  # now free, with no prior
 
         with pytest.raises(ValueError, match="No prior for free parameter") as excinfo:
-            if entry_point == "random":
-                fitter.generate_initial_walker_positions_random(nwalkers=2 * fitter.ndim)
-            else:
-                self._call(fitter, entry_point, fitter.ndim)
+            self._call(fitter, entry_point, fitter.ndim)
 
         assert "gp_A" in str(excinfo.value)
         assert "K_b" not in str(excinfo.value)
 
-    @pytest.mark.parametrize("kind, name", [("Fitter", "jit_HARPS"), ("GPFitter", "gp_A")])
+    @pytest.mark.parametrize(("kind", "name"), [("Fitter", "jit_HARPS"), ("GPFitter", "gp_A")])
     def test_walker_loop_refuses_param_without_prior_if_check_bypassed(
         self, test_data, test_gp_data, test_gp_all_params, test_gp_all_priors, monkeypatch,
         kind, name
@@ -3944,7 +3945,7 @@ class TestMinimumWalkers:
         before = getattr(fitter, "nwalkers", None)
         nwalkers = 2 * fitter.ndim - 1
 
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match="nwalkers must be at least"):
             fitter.run_mcmc(self._positions(centre, nwalkers), nwalkers=nwalkers,
                             max_steps=2, progress=False)
 
@@ -4285,7 +4286,7 @@ class TestPointOfUseValidation:
                             test_gp_data, test_gp_all_params, test_gp_all_priors)
 
     @pytest.mark.parametrize("entry_point", ENTRY_POINTS)
-    @pytest.mark.parametrize("edit_id, edit, exc, match", IN_PLACE_EDITS,
+    @pytest.mark.parametrize(("edit_id", "edit", "exc", "match"), IN_PLACE_EDITS,
                              ids=[e[0] for e in IN_PLACE_EDITS])
     def test_in_place_edit_refused(self, fitter, entry_point, edit_id, edit, exc, match) -> None:
         """Each in-place edit is caught at each entry point, with the setters' own message."""
@@ -4296,7 +4297,7 @@ class TestPointOfUseValidation:
             self._call(fitter, entry_point, centre)
 
     @pytest.mark.parametrize("entry_point", ENTRY_POINTS)
-    @pytest.mark.parametrize("edit_id, edit, exc, match", GP_IN_PLACE_EDITS,
+    @pytest.mark.parametrize(("edit_id", "edit", "exc", "match"), GP_IN_PLACE_EDITS,
                              ids=[e[0] for e in GP_IN_PLACE_EDITS])
     def test_gp_in_place_edit_refused(self, test_data, test_circular_params, test_simple_priors,
                                       test_gp_data, test_gp_all_params, test_gp_all_priors,
@@ -4395,7 +4396,7 @@ class TestLogProbFactories:
         if isinstance(fitter, GPFitter):
             assert ll.gp_kernel is fitter.gp_kernel
 
-    @pytest.mark.parametrize("entry_point, factory", FACTORY_USERS, ids=[e for e, _ in FACTORY_USERS])
+    @pytest.mark.parametrize(("entry_point", "factory"), FACTORY_USERS, ids=[e for e, _ in FACTORY_USERS])
     def test_entry_point_builds_through_factory(self, fitter, monkeypatch, entry_point, factory) -> None:
         """Each entry point gets its posterior or likelihood from the factory."""
         original = getattr(type(fitter), factory)
@@ -4434,7 +4435,7 @@ class TestGPLogPosteriorSubclass:
 
         assert defined == {"__init__", "_build_log_likelihood", "log_probability"}
 
-    @pytest.mark.parametrize("klass, likelihood", [(LogPosterior, LogLikelihood),
+    @pytest.mark.parametrize(("klass", "likelihood"), [(LogPosterior, LogLikelihood),
                                                    (GPLogPosterior, GPLogLikelihood)],
                              ids=["LogPosterior", "GPLogPosterior"])
     def test_log_likelihood_attribute(self, klass, likelihood) -> None:
@@ -4515,7 +4516,7 @@ class TestGPFitterSubclass:
         with pytest.raises(RuntimeError, match=r"add_data\(\) must be called"):
             fitter.params = params
 
-    @pytest.mark.parametrize("title, expected", [("My title", "My title"), (None, ""), ("", "")],
+    @pytest.mark.parametrize(("title", "expected"), [("My title", "My title"), (None, ""), ("", "")],
                              ids=["custom", "none", "empty"])
     def test_plot_corner_title(self, fitted, title, expected) -> None:
         """plot_corner draws the title given, or none for None or ""."""
@@ -4654,7 +4655,8 @@ class TestPlotTitles:
         """With no title given, the title drawn is the signature's default (planet letter filled in)."""
         default = _signature_default(type(plot_fitter), method, "title")
 
-        assert isinstance(default, str) and default
+        assert isinstance(default, str)
+        assert default
         assert self._drawn_titles(plot_fitter, method) == [default.replace("{planet_letter}", "b")]
 
     @pytest.mark.parametrize("title", [None, ""], ids=["none", "empty"])
@@ -4766,7 +4768,7 @@ class TestRequireMCMCRun:
         return GPFitter(["b"], Parameterisation("P K e w Tc"), GPKernel("Quasiperiodic"))
 
     @pytest.mark.parametrize("state", ["set_up", "bare"])
-    @pytest.mark.parametrize("name, method", CASES, ids=[f"{name}-{method}" for name, method in CASES])
+    @pytest.mark.parametrize(("name", "method"), CASES, ids=[f"{name}-{method}" for name, method in CASES])
     def test_raises_before_run_mcmc(self, name, method, state) -> None:
         """Before run_mcmc the method raises RuntimeError saying to call it first."""
         import matplotlib
@@ -4908,7 +4910,8 @@ class TestLogLikelihoodSubclass:
 
         mean = ll._calculate_mean_model(self.VALID)
 
-        assert np.shape(mean) == np.shape(ll.time) and np.all(np.isfinite(mean))
+        assert np.shape(mean) == np.shape(ll.time)
+        assert np.all(np.isfinite(mean))
         assert ll._calculate_mean_model(self.VALID | {"P_b": -1.0}) is None
 
     @pytest.mark.parametrize("kind", ["Fitter", "GPFitter"])
@@ -4968,7 +4971,7 @@ class TestPlanetLetters:
             self._make(kind, planet_letters)
 
     @pytest.mark.parametrize("kind", ["Fitter", "GPFitter"])
-    @pytest.mark.parametrize("planet_letters, expected", [(["b"], ["b"]), (("c", "b"), ["b", "c"]),
+    @pytest.mark.parametrize(("planet_letters", "expected"), [(["b"], ["b"]), (("c", "b"), ["b", "c"]),
                                                           (["d", "b", "c"], ["b", "c", "d"]), ([], [])],
                              ids=["b", "tuple_c_b", "d_b_c", "none"])
     def test_stored_sorted_as_list(self, kind, planet_letters, expected) -> None:
@@ -5042,7 +5045,7 @@ class TestFixedModelAttributes:
         return re.escape(f"{name} is fixed when the {kind} is created. Changing it can cause Bad Things to "
                          f"happen, so please make a new {kind} instead.")
 
-    @pytest.mark.parametrize("kind, name, new_value", [
+    @pytest.mark.parametrize(("kind", "name", "new_value"), [
         ("Fitter", "planet_letters", ["b"]),
         ("Fitter", "parameterisation", Parameterisation("P K e w Tp")),
         ("GPFitter", "planet_letters", ["b"]),

@@ -288,7 +288,7 @@ class TestTwoPlanetCases:
 class TestUnsupportedPriorRaises:
     """Non-Uniform(-1, 1) priors on (secosw, sesinw) are unsupported and hard-raise."""
 
-    @pytest.mark.parametrize("secosw_prior, sesinw_prior", [
+    @pytest.mark.parametrize(("secosw_prior", "sesinw_prior"), [
         (Uniform(-0.5, 0.5), Uniform(-0.5, 0.5)),
         (Normal(0, 0.3), Normal(0, 0.3)),
     ])
