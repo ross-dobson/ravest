@@ -1,7 +1,7 @@
 """Gaussian Process kernel management for radial velocity fitting."""
 # gp.py
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
-from typing import Callable, Dict, List, Mapping
 
 import jax.numpy as jnp
 import numpy as np
@@ -132,7 +132,7 @@ def _build_double_sho_quasiseparable(params: Mapping[str, ArrayLike]) -> kernels
             + quasisep.SHO(omega=w2, quality=q2, sigma=amp * jnp.sqrt(f / (1 + f))))
 
 
-_KERNELS: Dict[str, _KernelEntry] = {
+_KERNELS: dict[str, _KernelEntry] = {
     "Exponential": _KernelEntry(("gp_A", "gp_lambda"), _build_exponential),
     "Exponential_QuasiSeparable": _KernelEntry(("gp_A", "gp_lambda"), _build_exponential_quasiseparable),
     "Matern32": _KernelEntry(("gp_A", "gp_lambda"), _build_matern32),
@@ -440,7 +440,7 @@ class GPKernel:
         )
 
     @property
-    def param_names(self) -> List[str]:
+    def param_names(self) -> list[str]:
         """The kernel's hyperparameter names, in order (a new list each time)."""
         return list(_KERNELS[self._kernel_type].param_names)
 

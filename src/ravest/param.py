@@ -448,8 +448,8 @@ def _instrument_subscript_latex(inst: str) -> str:
     """
     base, _, suffix = inst.partition("_")
     if suffix:
-        return r"\mathrm{{{}}}_{{{}}}".format(base, suffix)
-    return r"\mathrm{{{}}}".format(base)
+        return rf"\mathrm{{{base}}}_{{{suffix}}}"
+    return rf"\mathrm{{{base}}}"
 
 
 def _planet_subscript_latex(planet_letter: str) -> str:
@@ -460,7 +460,7 @@ def _planet_subscript_latex(planet_letter: str) -> str:
 
     Examples: ``b`` -> ``\mathrm{b}``.
     """
-    return r"\mathrm{{{}}}".format(planet_letter)
+    return rf"\mathrm{{{planet_letter}}}"
 
 
 def param_key_to_latex(param_key: str) -> str:
@@ -583,9 +583,9 @@ def param_key_to_latex(param_key: str) -> str:
 
             # check if there's a planet letter
             if planet_letter:
-                return r"$T_{{\mathrm{{{},{}}}}}$".format(time_letter, planet_letter)
+                return rf"$T_{{\mathrm{{{time_letter},{planet_letter}}}}}$"
             else:
-                return r"$T_{{\mathrm{{{}}}}}$".format(time_letter)
+                return rf"$T_{{\mathrm{{{time_letter}}}}}$"
 
     # ---- 3b. Fixed prefix: per-instrument parameters ----------------------
     # Jitter ('jit_HARPS') and RV offset ('g_HARPS'). Everything after the
@@ -594,10 +594,10 @@ def param_key_to_latex(param_key: str) -> str:
 
     if param_key.startswith("jit_"):
         instrument = param_key[len("jit_"):]
-        return r"$\sigma_{{{}}}$".format(_instrument_subscript_latex(instrument))
+        return rf"$\sigma_{{{_instrument_subscript_latex(instrument)}}}$"
     if param_key.startswith("g_"):
         instrument = param_key[len("g_"):]
-        return r"$\gamma_{{{}}}$".format(_instrument_subscript_latex(instrument))
+        return rf"$\gamma_{{{_instrument_subscript_latex(instrument)}}}$"
 
     # ---- 4. Table-driven: orbital parameters ------------------------------
     # A key here is '<base>' or '<base>_<planet letter>'. No base contains an
@@ -611,7 +611,7 @@ def param_key_to_latex(param_key: str) -> str:
         if planet_letter:
             # \star shares the one subscript with the planet letter.
             subscript = (r"\star," if is_omega_parameter else "") + _planet_subscript_latex(planet_letter)
-            return r"${}_{{{}}}$".format(symbol, subscript)
+            return rf"${symbol}_{{{subscript}}}$"
         # No planet letter, so \star is the entire subscript.
         return r"${}{}$".format(symbol, r"_\star" if is_omega_parameter else "")
 
