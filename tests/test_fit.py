@@ -3805,6 +3805,8 @@ class TestPriorPresenceValidation:
         elif entry_point == "run_mcmc":
             positions = 1 + 0.01 * np.random.default_rng(0).standard_normal((2 * ndim, ndim))
             fitter.run_mcmc(positions, nwalkers=2 * ndim, max_steps=2, progress=False)
+        else:
+            raise ValueError(f"unknown entry point {entry_point!r}")
 
     @pytest.mark.parametrize("route", ["never_set", "freed_after"])
     @pytest.mark.parametrize("entry_point", ["find_map_estimate", "around_point", "run_mcmc"])
@@ -4277,6 +4279,8 @@ class TestPointOfUseValidation:
             rng = np.random.default_rng(0)
             positions = centre * (1 + 0.01 * rng.standard_normal((nwalkers, ndim)))
             fitter.run_mcmc(positions, nwalkers=nwalkers, max_steps=2, progress=False)
+        else:
+            raise ValueError(f"unknown entry point {entry_point!r}")
 
     @pytest.fixture(params=["Fitter", "GPFitter"])
     def fitter(self, request, test_data, test_circular_params, test_simple_priors,
