@@ -91,7 +91,7 @@ class Fitter:
         return list(self._planet_letters)
 
     @planet_letters.setter
-    def planet_letters(self, value: list[str] | tuple[str, ...]) -> None:
+    def planet_letters(self, _value: list[str] | tuple[str, ...]) -> None:
         """Refuse to change the planet letters; make a new fitter instead."""
         self._raise_fixed_at_creation("planet_letters")
 
@@ -101,7 +101,7 @@ class Fitter:
         return self._parameterisation
 
     @parameterisation.setter
-    def parameterisation(self, value: Parameterisation) -> None:
+    def parameterisation(self, _value: Parameterisation) -> None:
         """Refuse to change the parameterisation; make a new fitter instead."""
         self._raise_fixed_at_creation("parameterisation")
 
@@ -423,7 +423,7 @@ class Fitter:
                 if default_parameterisation_equivalent_free_param_names:
                     for equiv_param in default_parameterisation_equivalent_free_param_names:
                         if equiv_param in provided_prior_param_names:
-                            conflicts.append((free_param_name, equiv_param))
+                            conflicts.append((free_param_name, equiv_param))  # noqa: PERF401
             else:
                 # We haven't been provided the prior for the free parameter in the current parameterisation
                 # So let's check if we were given the prior for the equivalent parameter in the default parameterisation instead
@@ -505,6 +505,10 @@ class Fitter:
                     partner_key = f"{partner_param}_{planet_letter}"
                     if partner_key in self.free_params_names:
                         return [f"e_{planet_letter}", f"w_{planet_letter}"]
+                    else:
+                        # Partner is fixed: an (e, w) prior can't apply,
+                        # so there is no equivalent to return
+                        return None
 
                 elif base_param in ['ecosw', 'esinw']:
                     # Both ecosw and esinw map to e,w equivalents
@@ -512,6 +516,10 @@ class Fitter:
                     partner_key = f"{partner_param}_{planet_letter}"
                     if partner_key in self.free_params_names:
                         return [f"e_{planet_letter}", f"w_{planet_letter}"]
+                    else:
+                        # Partner is fixed: an (e, w) prior can't apply,
+                        # so there is no equivalent to return
+                        return None
 
                 elif base_param == 'Tc':
                     # Tc can use Tp equivalent
@@ -899,6 +907,7 @@ class Fitter:
                             walker_position.append(np.random.uniform(low=prior.lower, high=prior.upper))
 
                         elif isinstance(prior, ravest.prior.TruncatedNormal):
+                            # A TruncatedNormal starts uniformly between its bounds too
                             walker_position.append(np.random.uniform(low=prior.lower, high=prior.upper))
 
                         elif isinstance(prior, ravest.prior.Beta):
@@ -1293,7 +1302,7 @@ class Fitter:
         sampler = emcee.EnsembleSampler(self.nwalkers, self.ndim, lp.log_probability, parameter_names=self.free_params_names)
 
         # Warn if convergence arguments provided but convergence checking disabled
-        if not check_convergence:
+        if not check_convergence:  # noqa: SIM102
             if convergence_check_interval != 1000 or convergence_check_start != 15000:
                 logging.warning(
                     "Convergence checking arguments provided but check_convergence=False. "
@@ -2160,9 +2169,8 @@ class Fitter:
         if self.ndim == 1:
             axes = [axes]
 
-        if truths is not None:
-            if not len(truths) == self.ndim:
-                raise ValueError(f"Length of truths ({len(truths)}) must match number of free parameters ({self.ndim})")
+        if truths is not None and len(truths) != self.ndim:
+            raise ValueError(f"Length of truths ({len(truths)}) must match number of free parameters ({self.ndim})")
 
         samples = self.get_samples_np(discard_start=discard_start, discard_end=discard_end, thin=thin, flat=False)
         for i in range(self.ndim):
@@ -4244,10 +4252,10 @@ class LogPrior:
             Log prior probability
         """
         log_prior_probability = 0
-        for param in params:
+        for param, value in params.items():
             # go into the `self.priors dict``, get the Prior object for this `param`
             # and call it with the value of said param, to get the prior probability
-            log_prior_probability += self.priors[param](params[param])
+            log_prior_probability += self.priors[param](value)
 
         return log_prior_probability
 
@@ -4295,7 +4303,7 @@ class GPFitter(Fitter):
         return self._gp_kernel
 
     @gp_kernel.setter
-    def gp_kernel(self, value: GPKernel) -> None:
+    def gp_kernel(self, _value: GPKernel) -> None:
         """Refuse to change the kernel; make a new GPFitter instead."""
         self._raise_fixed_at_creation("gp_kernel")
 

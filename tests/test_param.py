@@ -48,9 +48,7 @@ def test_convert_secosw_sesinw_to_e_w(secosw, sesinw) -> None:
     assert np.isclose(e, expected_e)
     assert np.isclose(w, expected_w)
 
-@pytest.mark.parametrize("tp", [
-    tp for tp in np.arange(0, 10, 0.1)
-])
+@pytest.mark.parametrize("tp", list(np.arange(0, 10, 0.1)))
 def test_convert_tp_to_tc_circular(tp) -> None: # if e = 0 & w = pi/2, then tp = tc
     para = Parameterisation("P K e w Tp")
     per = 10
@@ -71,9 +69,7 @@ def test_convert_tp_to_tc_eccentric(tp, e, w, tc) -> None:
     per = 10
     assert np.isclose(tc, para.convert_tp_to_tc(tp, per, e, w))
 
-@pytest.mark.parametrize("tc", [
-    tc for tc in np.arange(0, 10, 0.1)
-])
+@pytest.mark.parametrize("tc", list(np.arange(0, 10, 0.1)))
 def test_convert_tc_to_tp_circular(tc) -> None: # if e = 0 & w = pi/2, then tc = tp
     para = Parameterisation("P K e w Tc")
     expected_tp = tc
@@ -128,8 +124,8 @@ class TestConvertToDefault:
         # Convert back to default
         result = para_tc.convert_pars_to_default_parameterisation(tc_params)
 
-        for key in _DEFAULT_PARAMS:
-            np.testing.assert_allclose(result[key], _DEFAULT_PARAMS[key], atol=1e-10,
+        for key, expected in _DEFAULT_PARAMS.items():
+            np.testing.assert_allclose(result[key], expected, atol=1e-10,
                                        err_msg=f"Mismatch on {key}")
 
     def test_secosw_sesinw_tp_to_default(self) -> None:
@@ -212,8 +208,8 @@ class TestConvertFromDefault:
 
         result = para.convert_pars_from_default_parameterisation(_DEFAULT_PARAMS)
 
-        for key in _DEFAULT_PARAMS:
-            assert result[key] == _DEFAULT_PARAMS[key]
+        for key, expected in _DEFAULT_PARAMS.items():
+            assert result[key] == expected
 
 
 class TestRoundTripConversions:
@@ -234,8 +230,8 @@ class TestRoundTripConversions:
         # Back to default
         restored = para.convert_pars_to_default_parameterisation(converted)
 
-        for key in _DEFAULT_PARAMS:
-            np.testing.assert_allclose(restored[key], _DEFAULT_PARAMS[key], atol=1e-10,
+        for key, expected in _DEFAULT_PARAMS.items():
+            np.testing.assert_allclose(restored[key], expected, atol=1e-10,
                                        err_msg=f"Round-trip failed for {param_str} on {key}")
 
 

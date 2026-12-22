@@ -46,7 +46,7 @@ def simple_test_data():
     return time, vel, velerr, instrument
 
 
-def _common_params(letter: str, fixed: bool = False) -> dict:
+def _common_params(letter: str) -> dict:
     return {
         f"P_{letter}": Parameter(5.0, fixed=False),
         f"K_{letter}": Parameter(3.0, fixed=False),

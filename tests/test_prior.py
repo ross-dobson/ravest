@@ -491,7 +491,7 @@ class TestBeta:
     def beta_reference_data(cls):
         """Load reference test data generated from external Log Beta prior."""
         data_file = Path(__file__).parent / "data" / "beta_reference.json"
-        with open(data_file) as f:
+        with data_file.open() as f:
             return json.load(f)
 
     def test_beta_against_external_reference(self, beta_reference_data) -> None:

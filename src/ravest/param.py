@@ -674,7 +674,7 @@ def _param_key_to_plain_unit(key: str) -> str | None:
         return "m/s/d^2"
 
     # Tc and Tp (with or without planet suffix)
-    if key.startswith("Tc") or key.startswith("Tp"):
+    if key.startswith(("Tc", "Tp")):
         return "d"
 
     # Instrument parameters

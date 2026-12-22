@@ -432,7 +432,7 @@ class GPKernel:
         return self._kernel_type
 
     @kernel_type.setter
-    def kernel_type(self, value: str) -> None:
+    def kernel_type(self, _value: str) -> None:
         """Refuse to change the kernel; make a new GPKernel instead."""
         raise AttributeError(
             "kernel_type is fixed when the GPKernel is created. Changing it can cause Bad Things "

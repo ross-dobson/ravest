@@ -1217,7 +1217,7 @@ class TestAdaptiveConvergence:
         assert isinstance(fitter.autocorr_history, dict)
 
         # Check that keys are iteration numbers
-        for key in fitter.autocorr_history.keys():
+        for key in fitter.autocorr_history:
             assert isinstance(key, (int, np.integer))
 
         # Check that values are tau arrays
@@ -1334,10 +1334,10 @@ class TestAdaptiveConvergence:
     @pytest.mark.parametrize(
         ("start", "interval", "max_steps", "expected"),
         [
-            (50, 300, 350, "Starting MCMC with convergence checks: maximum 350 steps, "
-                           "checking convergence every 300 steps starting at step 50..."),
-            (0, 50, 100, "Starting MCMC with convergence checks: maximum 100 steps, "
-                         "checking convergence every 50 steps starting at step 50..."),
+            (50, 300, 350, ("Starting MCMC with convergence checks: maximum 350 steps, "
+                            "checking convergence every 300 steps starting at step 50...")),
+            (0, 50, 100, ("Starting MCMC with convergence checks: maximum 100 steps, "
+                          "checking convergence every 50 steps starting at step 50...")),
         ],
     )
     def test_convergence_start_line(self, setup_fitter, caplog, start, interval, max_steps, expected):
@@ -1397,8 +1397,8 @@ class TestAdaptiveConvergence:
                             convergence_check_start=0)
 
         assert self._run_warnings(caplog) == [
-            "Reached max_steps=120 without converging. At the last check (step 100): "
-            "tau not yet stable to 1% for jit_HARPS."
+            ("Reached max_steps=120 without converging. At the last check (step 100): "
+             "tau not yet stable to 1% for jit_HARPS.")
         ]
         assert caplog.records[-1].getMessage() == "...MCMC complete: 120 steps total"
 
@@ -1461,8 +1461,8 @@ class TestCalculateAutocorrEstimates:
         result = fitter.calculate_autocorr_estimates(start=100, interval=50)
 
         assert list(result) == list(live)
-        for step in live:
-            assert np.array_equal(result[step], live[step])
+        for step, live_tau in live.items():
+            assert np.array_equal(result[step], live_tau)
 
     def test_after_run_without_checks(self, fitted):
         """After a run without checks, estimates run from start to the end of the chain and are stored."""
@@ -1553,10 +1553,10 @@ class TestCalculateAutocorrEstimates:
         [
             (100, 0, "interval must be a positive integer, got 0."),
             (-1, 50, "start must be a non-negative integer, got -1."),
-            (250, 100, "The chain has 300 steps, too few for two autocorrelation estimates: the first would be at "
-                       "step 250 and the second at step 350. Pass a smaller start or interval."),
-            (0, 200, "The chain has 300 steps, too few for two autocorrelation estimates: the first would be at "
-                     "step 200 and the second at step 400. Pass a smaller start or interval."),
+            (250, 100, ("The chain has 300 steps, too few for two autocorrelation estimates: the first would be at "
+                        "step 250 and the second at step 350. Pass a smaller start or interval.")),
+            (0, 200, ("The chain has 300 steps, too few for two autocorrelation estimates: the first would be at "
+                      "step 200 and the second at step 400. Pass a smaller start or interval.")),
         ],
     )
     def test_invalid_schedule_raises(self, fitted, start, interval, message):
@@ -2908,8 +2908,8 @@ class TestGPFitterMCMC:
         all_names = ", ".join(fitter.free_params_names)
         assert any(name.startswith("gp_") for name in fitter.free_params_names)
         assert TestAdaptiveConvergence._run_warnings(caplog) == [
-            f"Reached max_steps=100 without converging. At the last check (step 100): "
-            f"tau too long for {all_names} (needs < 2.0, N/50); tau not yet stable to 1% for {all_names}."
+            (f"Reached max_steps=100 without converging. At the last check (step 100): "
+             f"tau too long for {all_names} (needs < 2.0, N/50); tau not yet stable to 1% for {all_names}.")
         ]
 
     def test_calculate_autocorr_estimates_names_gp_parameters(self, setup_gpfitter, monkeypatch, caplog):
@@ -3702,8 +3702,7 @@ class TestWalkerInitialisationWidths:
         assert np.all(np.abs(column - centre) < 5 * (abs(centre) * 0.1 + 0.01))
 
     def test_gpfitter_parameter_with_no_prior_anywhere_raises(
-        self, test_gp_data, test_gp_circular_params, test_gp_hyperparams,
-        test_gp_hyperpriors
+        self, test_gp_data, test_gp_circular_params, test_gp_hyperparams
     ) -> None:
         """GPFitter raises for free parameters with no prior, naming them.
 
@@ -3875,7 +3874,7 @@ class TestPriorPresenceValidation:
             fitter.params = test_gp_all_params | {"gp_A": Parameter(1.0, fixed=True)}
             fitter.priors = {k: v for k, v in test_gp_all_priors.items() if k != "gp_A"}
             fitter.params = {"gp_A": Parameter(1.0, fixed=False)}  # now free, with no prior
-        monkeypatch.setattr(fitter, "_validate_before_fit", lambda: {})
+        monkeypatch.setattr(fitter, "_validate_before_fit", lambda: {})  # noqa: PIE807
 
         with pytest.raises(ValueError, match=f"No prior for free parameter {name}"):
             fitter.generate_initial_walker_positions_random(nwalkers=2 * fitter.ndim)
