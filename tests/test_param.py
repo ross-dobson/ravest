@@ -1,3 +1,6 @@
+"""Tests for parameters, parameterisation conversions and their labels."""
+import re
+
 import numpy as np
 import pytest
 
@@ -12,7 +15,7 @@ from ravest.param import (
 
 # First, test the underlying conversion functions
 
-@pytest.mark.parametrize("e, w", [
+@pytest.mark.parametrize(("e", "w"), [
     (e, w) for e in np.arange(0, 1, 0.1) for w in np.arange(-np.pi/2, np.pi/2 + np.pi/4, np.pi/4)
 ])
 def test_convert_e_w_to_secosw_sesinw(e, w) -> None:
@@ -23,7 +26,7 @@ def test_convert_e_w_to_secosw_sesinw(e, w) -> None:
     assert np.isclose(secosw, expected_secosw)
     assert np.isclose(sesinw, expected_sesinw)
 
-@pytest.mark.parametrize("e, w", [
+@pytest.mark.parametrize(("e", "w"), [
     (e, w) for e in np.arange(0, 1, 0.1) for w in np.arange(-np.pi/2, np.pi/2 + np.pi/4, np.pi/4)
 ])
 def test_convert_e_w_to_ecosw_esinw(e, w) -> None:
@@ -34,7 +37,7 @@ def test_convert_e_w_to_ecosw_esinw(e, w) -> None:
     assert np.isclose(ecosw, expected_ecosw)
     assert np.isclose(esinw, expected_esinw)
 
-@pytest.mark.parametrize("secosw, sesinw", [
+@pytest.mark.parametrize(("secosw", "sesinw"), [
     (secosw, sesinw) for secosw in np.arange(0, 1, 0.1) for sesinw in np.arange(0, 1, 0.1)
 ])
 def test_convert_secosw_sesinw_to_e_w(secosw, sesinw) -> None:
@@ -45,9 +48,7 @@ def test_convert_secosw_sesinw_to_e_w(secosw, sesinw) -> None:
     assert np.isclose(e, expected_e)
     assert np.isclose(w, expected_w)
 
-@pytest.mark.parametrize("tp", [
-    tp for tp in np.arange(0, 10, 0.1)
-])
+@pytest.mark.parametrize("tp", list(np.arange(0, 10, 0.1)))
 def test_convert_tp_to_tc_circular(tp) -> None: # if e = 0 & w = pi/2, then tp = tc
     para = Parameterisation("P K e w Tp")
     per = 10
@@ -57,7 +58,7 @@ def test_convert_tp_to_tc_circular(tp) -> None: # if e = 0 & w = pi/2, then tp =
     tc = para.convert_tp_to_tc(tp, per, e, w)
     assert expected_tc == tc
 
-@pytest.mark.parametrize("tp, e, w, tc", [
+@pytest.mark.parametrize(("tp", "e", "w", "tc"), [
     (0,    0.3, 3*np.pi/8, 0.32487717871429983),
     (3.33, 0.51, -np.pi/5, 5.200496945307864),
     (5,    0.69,        0, 5.493187444825672),
@@ -68,9 +69,7 @@ def test_convert_tp_to_tc_eccentric(tp, e, w, tc) -> None:
     per = 10
     assert np.isclose(tc, para.convert_tp_to_tc(tp, per, e, w))
 
-@pytest.mark.parametrize("tc", [
-    tc for tc in np.arange(0, 10, 0.1)
-])
+@pytest.mark.parametrize("tc", list(np.arange(0, 10, 0.1)))
 def test_convert_tc_to_tp_circular(tc) -> None: # if e = 0 & w = pi/2, then tc = tp
     para = Parameterisation("P K e w Tc")
     expected_tp = tc
@@ -80,7 +79,7 @@ def test_convert_tc_to_tp_circular(tc) -> None: # if e = 0 & w = pi/2, then tc =
     tp = para.convert_tc_to_tp(tc, per, e, w)
     assert expected_tp == tp
 
-@pytest.mark.parametrize("tc, e, w, tp", [
+@pytest.mark.parametrize(("tc", "e", "w", "tp"), [
     (0,    0.3, 3*np.pi/8, -0.32487717871429983),
     (3.33, 0.51, -np.pi/5, 1.459503054692136),
     (5,    0.69,        0, 4.506812555174328),
@@ -96,7 +95,7 @@ def test_convert_tc_to_tp_eccentric(tc, e, w, tp) -> None:
 # parameterisations
 
 def test_invalid_parameterisation() -> None:
-    with pytest.raises(Exception):
+    with pytest.raises(ValueError, match="not recognised"):
         Parameterisation("not a valid parameterisation")
 
 
@@ -125,8 +124,8 @@ class TestConvertToDefault:
         # Convert back to default
         result = para_tc.convert_pars_to_default_parameterisation(tc_params)
 
-        for key in _DEFAULT_PARAMS:
-            np.testing.assert_allclose(result[key], _DEFAULT_PARAMS[key], atol=1e-10,
+        for key, expected in _DEFAULT_PARAMS.items():
+            np.testing.assert_allclose(result[key], expected, atol=1e-10,
                                        err_msg=f"Mismatch on {key}")
 
     def test_secosw_sesinw_tp_to_default(self) -> None:
@@ -209,8 +208,8 @@ class TestConvertFromDefault:
 
         result = para.convert_pars_from_default_parameterisation(_DEFAULT_PARAMS)
 
-        for key in _DEFAULT_PARAMS:
-            assert result[key] == _DEFAULT_PARAMS[key]
+        for key, expected in _DEFAULT_PARAMS.items():
+            assert result[key] == expected
 
 
 class TestRoundTripConversions:
@@ -231,8 +230,8 @@ class TestRoundTripConversions:
         # Back to default
         restored = para.convert_pars_to_default_parameterisation(converted)
 
-        for key in _DEFAULT_PARAMS:
-            np.testing.assert_allclose(restored[key], _DEFAULT_PARAMS[key], atol=1e-10,
+        for key, expected in _DEFAULT_PARAMS.items():
+            np.testing.assert_allclose(restored[key], expected, atol=1e-10,
                                        err_msg=f"Round-trip failed for {param_str} on {key}")
 
 
@@ -280,7 +279,7 @@ class TestArrayValidation:
     def test_validate_eccentricity_array_ge_one(self) -> None:
         """Test eccentricity validation with array value >= 1."""
         para = Parameterisation("P K e w Tp")
-        with pytest.raises(ValueError, match="some values >= 1.0"):
+        with pytest.raises(ValueError, match=re.escape("some values >= 1.0")):
             para._validate_eccentricity(np.array([0.0, 0.5, 1.0]))
 
     def test_validate_argument_periastron_array_valid(self) -> None:
@@ -384,7 +383,7 @@ class TestParameter:
 class TestParamKeyToLatex:
     """Test LaTeX label generation for parameter keys."""
 
-    @pytest.mark.parametrize("key, expected", [
+    @pytest.mark.parametrize(("key", "expected"), [
         ("P", r"$P$"),
         ("K", r"$K$"),
         ("e", r"$e$"),
@@ -394,7 +393,7 @@ class TestParamKeyToLatex:
         """Test basic orbital parameter keys."""
         assert param_key_to_latex(key) == expected
 
-    @pytest.mark.parametrize("key, expected", [
+    @pytest.mark.parametrize(("key", "expected"), [
         ("P_b", r"$P_{\mathrm{b}}$"),
         ("K_c", r"$K_{\mathrm{c}}$"),
         ("e_b", r"$e_{\mathrm{b}}$"),
@@ -404,7 +403,7 @@ class TestParamKeyToLatex:
         """Test orbital parameters with planet suffixes."""
         assert param_key_to_latex(key) == expected
 
-    @pytest.mark.parametrize("key, expected", [
+    @pytest.mark.parametrize(("key", "expected"), [
         ("Tc", r"$T_{\mathrm{C}}$"),
         ("Tp", r"$T_{\mathrm{P}}$"),
         ("Tc_b", r"$T_{\mathrm{C,b}}$"),
@@ -414,7 +413,7 @@ class TestParamKeyToLatex:
         """Test Tc and Tp with and without planet suffix."""
         assert param_key_to_latex(key) == expected
 
-    @pytest.mark.parametrize("key, expected", [
+    @pytest.mark.parametrize(("key", "expected"), [
         ("secosw_b", r"$\sqrt{e}\cos\omega_{\star,\mathrm{b}}$"),
         ("sesinw_b", r"$\sqrt{e}\sin\omega_{\star,\mathrm{b}}$"),
         ("secosw", r"$\sqrt{e}\cos\omega_\star$"),
@@ -424,7 +423,7 @@ class TestParamKeyToLatex:
         """Test sqrt(e)cos(w) and sqrt(e)sin(w) parameterisation."""
         assert param_key_to_latex(key) == expected
 
-    @pytest.mark.parametrize("key, expected", [
+    @pytest.mark.parametrize(("key", "expected"), [
         ("ecosw_b", r"$e\cos\omega_{\star,\mathrm{b}}$"),
         ("esinw_b", r"$e\sin\omega_{\star,\mathrm{b}}$"),
         ("ecosw", r"$e\cos\omega_\star$"),
@@ -434,7 +433,7 @@ class TestParamKeyToLatex:
         """Test e*cos(w) and e*sin(w) parameterisation."""
         assert param_key_to_latex(key) == expected
 
-    @pytest.mark.parametrize("key, expected", [
+    @pytest.mark.parametrize(("key", "expected"), [
         ("jit_HARPS", r"$\sigma_{\mathrm{HARPS}}$"),
         ("jit_HARPS_15", r"$\sigma_{\mathrm{HARPS}_{15}}$"),
         ("g_ESPRESSO", r"$\gamma_{\mathrm{ESPRESSO}}$"),
@@ -449,7 +448,7 @@ class TestParamKeyToLatex:
         assert param_key_to_latex("gd") == r"$\dot{\gamma}$"
         assert param_key_to_latex("gdd") == r"$\ddot{\gamma}$"
 
-    @pytest.mark.parametrize("key, expected", [
+    @pytest.mark.parametrize(("key", "expected"), [
         ("gp_A", r"$A_{\mathrm{GP}}$"),
         ("gp_P", r"$P_{\mathrm{GP}}$"),
         ("gp_lambda_e", r"$\lambda_{\mathrm{e}}$"),
@@ -516,9 +515,9 @@ class TestLabelCoverage:
         for key in self._get_all_known_keys():
             result = param_key_to_unit(key, latex=True)
             if result:
-                assert result.startswith("$") and result.endswith("$"), (
-                    f"latex unit for '{key}' is not in math mode: {result!r}"
-                )
+                message = f"latex unit for '{key}' is not in math mode: {result!r}"
+                assert result.startswith("$"), message
+                assert result.endswith("$"), message
 
     def test_dimensionless_agree_between_forms(self) -> None:
         """A key is dimensionless in one form if and only if it is in the other."""
@@ -531,7 +530,7 @@ class TestLabelCoverage:
 class TestParamKeyToUnit:
     """Test the plain-text and LaTeX unit strings for parameter keys."""
 
-    @pytest.mark.parametrize("key, expected", [
+    @pytest.mark.parametrize(("key", "expected"), [
         ("P_b", "d"),
         ("K_b", "m/s"),
         ("e_b", ""),
@@ -551,7 +550,7 @@ class TestParamKeyToUnit:
         """Test the default plain-text form."""
         assert param_key_to_unit(key) == expected
 
-    @pytest.mark.parametrize("key, expected", [
+    @pytest.mark.parametrize(("key", "expected"), [
         ("P_b", r"$\mathrm{d}$"),
         ("K_b", r"$\mathrm{m}\,\mathrm{s}^{-1}$"),
         ("e_b", ""),

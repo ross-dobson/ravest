@@ -46,7 +46,7 @@ def simple_test_data():
     return time, vel, velerr, instrument
 
 
-def _common_params(letter: str, fixed: bool = False) -> dict:
+def _common_params(letter: str) -> dict:
     return {
         f"P_{letter}": Parameter(5.0, fixed=False),
         f"K_{letter}": Parameter(3.0, fixed=False),
@@ -288,7 +288,7 @@ class TestTwoPlanetCases:
 class TestUnsupportedPriorRaises:
     """Non-Uniform(-1, 1) priors on (secosw, sesinw) are unsupported and hard-raise."""
 
-    @pytest.mark.parametrize("secosw_prior, sesinw_prior", [
+    @pytest.mark.parametrize(("secosw_prior", "sesinw_prior"), [
         (Uniform(-0.5, 0.5), Uniform(-0.5, 0.5)),
         (Normal(0, 0.3), Normal(0, 0.3)),
     ])
@@ -312,7 +312,7 @@ class TestUnsupportedPriorRaises:
         fitter.params = params
         fitter.priors = priors
 
-        with pytest.raises(NotImplementedError, match="e_b.*w_b"):
+        with pytest.raises(NotImplementedError, match=r"e_b.*w_b"):
             _build_log_posterior(fitter)
 
 

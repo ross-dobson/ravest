@@ -67,7 +67,7 @@ def _build_gp_log_posterior(
     )
 
 
-def _common_fixed_params(letter: str) -> dict:
+def _common_fixed_params() -> dict:
     return {
         "g_HARPS": 0.0,
         "gd": 0.0,
@@ -80,7 +80,7 @@ class TestSinglePlanetCasesGP:
 
     def test_default_parameterisation_is_case_1(self, simple_gp_test_data) -> None:
         """Default (e, w) parameterisation always classifies as CASE_1."""
-        fixed_params = _common_fixed_params("b") | {
+        fixed_params = _common_fixed_params() | {
             "P_b": 5.0, "e_b": 0.0, "w_b": 0.0, "Tp_b": 0.0, "jit_HARPS": 1.0,
         }
         priors = {"K_b": Uniform(0, 10)}
@@ -94,7 +94,7 @@ class TestSinglePlanetCasesGP:
 
     def test_transformed_with_fixed_secosw_sesinw_is_case_1(self, simple_gp_test_data) -> None:
         """Transformed parameterisation with fixed secosw/sesinw classifies as CASE_1."""
-        fixed_params = _common_fixed_params("b") | {
+        fixed_params = _common_fixed_params() | {
             "P_b": 5.0, "secosw_b": 0.0, "sesinw_b": 0.0, "Tc_b": 0.0, "jit_HARPS": 1.0,
         }
         priors = {"K_b": Uniform(0, 10)}
@@ -108,7 +108,7 @@ class TestSinglePlanetCasesGP:
 
     def test_transformed_with_uniform_uv_priors_is_case_2(self, simple_gp_test_data) -> None:
         """Transformed parameterisation with Uniform(-1, 1) (u, v) priors classifies as CASE_2."""
-        fixed_params = _common_fixed_params("b") | {"P_b": 5.0, "Tc_b": 2.0, "jit_HARPS": 1.0}
+        fixed_params = _common_fixed_params() | {"P_b": 5.0, "Tc_b": 2.0, "jit_HARPS": 1.0}
         priors = {
             "K_b": Uniform(0, 10),
             "secosw_b": Uniform(-1, 1),
@@ -126,7 +126,7 @@ class TestSinglePlanetCasesGP:
     @pytest.mark.parametrize("e_prior", [Uniform(0, 1), HalfNormal(0.3)])
     def test_transformed_with_e_w_priors_is_case_3(self, simple_gp_test_data, e_prior) -> None:
         """Transformed parameterisation with (e, w) priors classifies as CASE_3, for any e prior."""
-        fixed_params = _common_fixed_params("b") | {"P_b": 5.0, "Tc_b": 2.0, "jit_HARPS": 1.0}
+        fixed_params = _common_fixed_params() | {"P_b": 5.0, "Tc_b": 2.0, "jit_HARPS": 1.0}
         priors = {
             "K_b": Uniform(0, 10),
             "e_b": e_prior,
@@ -186,13 +186,13 @@ class TestMixedTwoPlanetCaseGP:
 class TestUnsupportedPriorRaisesGP:
     """Non-Uniform(-1, 1) priors on (secosw, sesinw) are unsupported and hard-raise."""
 
-    @pytest.mark.parametrize("secosw_prior, sesinw_prior", [
+    @pytest.mark.parametrize(("secosw_prior", "sesinw_prior"), [
         (Uniform(-0.5, 0.5), Uniform(-0.5, 0.5)),
         (Normal(0, 0.3), Normal(0, 0.3)),
     ])
     def test_non_uniform_uv_prior_raises_not_implemented(self, simple_gp_test_data, secosw_prior, sesinw_prior) -> None:
         """Non-Uniform(-1, 1) priors on (secosw, sesinw) raise NotImplementedError."""
-        fixed_params = _common_fixed_params("b") | {"P_b": 5.0, "Tc_b": 2.0, "jit_HARPS": 1.0}
+        fixed_params = _common_fixed_params() | {"P_b": 5.0, "Tc_b": 2.0, "jit_HARPS": 1.0}
         priors = {
             "K_b": Uniform(0, 10),
             "secosw_b": secosw_prior,
@@ -200,7 +200,7 @@ class TestUnsupportedPriorRaisesGP:
         }
         free_params_names = ["K_b", "secosw_b", "sesinw_b"]
 
-        with pytest.raises(NotImplementedError, match="e_b.*w_b"):
+        with pytest.raises(NotImplementedError, match=r"e_b.*w_b"):
             _build_gp_log_posterior(
                 ["b"], Parameterisation("P K secosw sesinw Tc"), priors, fixed_params, free_params_names, simple_gp_test_data
             )

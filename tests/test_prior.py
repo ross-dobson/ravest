@@ -1,4 +1,6 @@
+"""Tests for each prior distribution."""
 import json
+import re
 from pathlib import Path
 
 import numpy as np
@@ -54,11 +56,11 @@ class TestUniform:
     def test_uniform_init_invalid_bounds_order(self) -> None:
         """Test that lower >= upper raises ValueError."""
         # Lower equals upper
-        with pytest.raises(ValueError, match="Lower bound \\(5.0\\) must be less than upper bound \\(5.0\\)"):
+        with pytest.raises(ValueError, match=re.escape("Lower bound (5.0) must be less than upper bound (5.0)")):
             ravest.prior.Uniform(5.0, 5.0)
 
         # Lower greater than upper
-        with pytest.raises(ValueError, match="Lower bound \\(10.0\\) must be less than upper bound \\(5.0\\)"):
+        with pytest.raises(ValueError, match=re.escape("Lower bound (10.0) must be less than upper bound (5.0)")):
             ravest.prior.Uniform(10.0, 5.0)
 
     def test_uniform_init_nan_bounds(self) -> None:
@@ -489,7 +491,7 @@ class TestBeta:
     def beta_reference_data(cls):
         """Load reference test data generated from external Log Beta prior."""
         data_file = Path(__file__).parent / "data" / "beta_reference.json"
-        with open(data_file, 'r') as f:
+        with data_file.open() as f:
             return json.load(f)
 
     def test_beta_against_external_reference(self, beta_reference_data) -> None:

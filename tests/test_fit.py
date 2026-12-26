@@ -1,3 +1,4 @@
+"""Tests for Fitter and GPFitter: data, log-probabilities, MCMC, convergence and RV calculations."""
 import inspect
 import logging
 import os
@@ -171,7 +172,7 @@ class TestFitter:
 
         params = {"P_b": Parameter(2.0, fixed=False)}  # Too few params
 
-        with pytest.raises(ValueError, match="Missing required parameters.*Expected 9 parameters, got 1"):
+        with pytest.raises(ValueError, match=r"Missing required parameters.*Expected 9 parameters, got 1"):
             fitter.params = params
 
     def test_add_params_missing_planetary_param(self, test_data, test_circular_params) -> None:
@@ -183,7 +184,7 @@ class TestFitter:
         params = test_circular_params.copy()
         del params["P_b"]  # Remove required parameter
 
-        with pytest.raises(ValueError, match="Missing required parameters.*Expected 9 parameters, got 8"):
+        with pytest.raises(ValueError, match=r"Missing required parameters.*Expected 9 parameters, got 8"):
             fitter.params = params
 
     def test_add_params_unexpected_param(self, test_data, test_circular_params) -> None:
@@ -196,7 +197,7 @@ class TestFitter:
         params["invalid_param"] = Parameter(1.0, fixed=False)  # Add unexpected parameter
 
         # Should raise generic unexpected-parameter error, NOT the legacy g/jit hint
-        with pytest.raises(ValueError, match="Unexpected parameters.*Expected 9 parameters, got 10"):
+        with pytest.raises(ValueError, match=r"Unexpected parameters.*Expected 9 parameters, got 10"):
             fitter.params = params
 
     def test_add_params_legacy_only(self, test_data) -> None:
@@ -228,7 +229,7 @@ class TestFitter:
         params["g"] = Parameter(0.0, fixed=False)
         params["jit"] = Parameter(1.0, fixed=False)
 
-        with pytest.raises(ValueError, match="Single-instrument 'g' and 'jit' parameters are no longer supported.*g_HARPS.*jit_HARPS"):
+        with pytest.raises(ValueError, match=r"Single-instrument 'g' and 'jit' parameters are no longer supported.*g_HARPS.*jit_HARPS"):
             fitter.params = params
 
     def test_add_params_legacy_partial_multi_instrument(self, test_data_multi_instrument, test_circular_params_multi_instrument) -> None:
@@ -291,7 +292,7 @@ class TestFitter:
         priors = {"K_b": ravest.prior.Uniform(0, 20)}  # Missing jit_HARPS prior
 
         fitter.params = params
-        with pytest.raises(ValueError, match="Missing priors for parameters.*jit_HARPS"):
+        with pytest.raises(ValueError, match=r"Missing priors for parameters.*jit_HARPS"):
             fitter.priors = priors
 
     def test_add_priors_invalid_initial_value(self, test_data, test_circular_params, test_simple_priors) -> None:
@@ -305,7 +306,7 @@ class TestFitter:
         priors = test_simple_priors
 
         fitter.params = params
-        with pytest.raises(ValueError, match="Initial value 25.0 of parameter K_b is invalid"):
+        with pytest.raises(ValueError, match=re.escape("Initial value 25.0 of parameter K_b is invalid")):
             fitter.priors = priors
 
     def test_add_priors_too_many_warning(self, test_data, test_circular_params) -> None:
@@ -324,7 +325,7 @@ class TestFitter:
             "P_b": ravest.prior.Uniform(1, 5),  # This is fixed!
         }
 
-        with pytest.raises(ValueError, match="Unexpected priors.*P_b"):
+        with pytest.raises(ValueError, match=r"Unexpected priors.*P_b"):
             fitter.priors = priors
 
     def test_get_free_params(self, test_data, test_circular_params) -> None:
@@ -830,7 +831,7 @@ class TestFitterIntegration:
 
         # Set all parameters as fixed - no priors needed as there are no free params
         params = {k: Parameter(v.value, fixed=True) for k, v in test_circular_params.items()}
-        with pytest.warns(UserWarning):
+        with pytest.warns(UserWarning, match="All parameters are fixed"):
             fitter.params = params
 
         with pytest.raises(ValueError, match="no free parameters to optimise"):
@@ -843,7 +844,7 @@ class TestFitterIntegration:
         fitter.add_data(time, vel, velerr, instrument, t0=2.0)
 
         params = {k: Parameter(v.value, fixed=True) for k, v in test_circular_params.items()}
-        with pytest.warns(UserWarning):
+        with pytest.warns(UserWarning, match="All parameters are fixed"):
             fitter.params = params
 
         with pytest.raises(ValueError, match="no free parameters to sample"):
@@ -856,7 +857,7 @@ class TestFitterIntegration:
         fitter.add_data(time, vel, velerr, instrument, t0=2.0)
 
         params = {k: Parameter(v.value, fixed=True) for k, v in test_circular_params.items()}
-        with pytest.warns(UserWarning):
+        with pytest.warns(UserWarning, match="All parameters are fixed"):
             fitter.params = params
 
         dummy_positions = np.empty((10, 0))
@@ -1019,7 +1020,7 @@ class TestAdaptiveConvergence:
             )
 
     @pytest.mark.parametrize(
-        "start, interval, first_checks",
+        ("start", "interval", "first_checks"),
         [
             (150, 100, [150, 250]),  # start not a multiple of the interval
             (200, 100, [200, 300]),  # start a multiple of the interval
@@ -1037,7 +1038,7 @@ class TestAdaptiveConvergence:
         assert list(fitter.autocorr_history) == first_checks
 
     @pytest.mark.parametrize(
-        "start, interval, max_steps",
+        ("start", "interval", "max_steps"),
         [
             (150, 100, 150),  # first check exactly at max_steps
             (150, 100, 249),  # second check one step past max_steps
@@ -1216,7 +1217,7 @@ class TestAdaptiveConvergence:
         assert isinstance(fitter.autocorr_history, dict)
 
         # Check that keys are iteration numbers
-        for key in fitter.autocorr_history.keys():
+        for key in fitter.autocorr_history:
             assert isinstance(key, (int, np.integer))
 
         # Check that values are tau arrays
@@ -1331,12 +1332,12 @@ class TestAdaptiveConvergence:
             assert old_text not in all_text
 
     @pytest.mark.parametrize(
-        "start, interval, max_steps, expected",
+        ("start", "interval", "max_steps", "expected"),
         [
-            (50, 300, 350, "Starting MCMC with convergence checks: maximum 350 steps, "
-                           "checking convergence every 300 steps starting at step 50..."),
-            (0, 50, 100, "Starting MCMC with convergence checks: maximum 100 steps, "
-                         "checking convergence every 50 steps starting at step 50..."),
+            (50, 300, 350, ("Starting MCMC with convergence checks: maximum 350 steps, "
+                            "checking convergence every 300 steps starting at step 50...")),
+            (0, 50, 100, ("Starting MCMC with convergence checks: maximum 100 steps, "
+                          "checking convergence every 50 steps starting at step 50...")),
         ],
     )
     def test_convergence_start_line(self, setup_fitter, caplog, start, interval, max_steps, expected):
@@ -1396,8 +1397,8 @@ class TestAdaptiveConvergence:
                             convergence_check_start=0)
 
         assert self._run_warnings(caplog) == [
-            "Reached max_steps=120 without converging. At the last check (step 100): "
-            "tau not yet stable to 1% for jit_HARPS."
+            ("Reached max_steps=120 without converging. At the last check (step 100): "
+             "tau not yet stable to 1% for jit_HARPS.")
         ]
         assert caplog.records[-1].getMessage() == "...MCMC complete: 120 steps total"
 
@@ -1460,8 +1461,8 @@ class TestCalculateAutocorrEstimates:
         result = fitter.calculate_autocorr_estimates(start=100, interval=50)
 
         assert list(result) == list(live)
-        for step in live:
-            assert np.array_equal(result[step], live[step])
+        for step, live_tau in live.items():
+            assert np.array_equal(result[step], live_tau)
 
     def test_after_run_without_checks(self, fitted):
         """After a run without checks, estimates run from start to the end of the chain and are stored."""
@@ -1474,7 +1475,7 @@ class TestCalculateAutocorrEstimates:
             assert np.array_equal(fitted.autocorr_history[step], tau)
 
     @pytest.mark.parametrize(
-        "start, interval, steps",
+        ("start", "interval", "steps"),
         [
             (0, 100, [100, 200, 300]),  # start 0: first estimate one interval in
             (100, 80, [100, 180, 260]),  # the chain's end needn't fall on an estimate
@@ -1525,12 +1526,13 @@ class TestCalculateAutocorrEstimates:
 
         expected_lines = []
         previous = None
-        for step, tau in zip([100, 150, 200, 250, 300], taus):
+        for step, tau in zip([100, 150, 200, 250, 300], taus, strict=True):
             expected_lines.append(Fitter._assess_convergence(step, np.array(tau), previous, fitted.free_params_names)[1])
             previous = np.array(tau)
         messages = [r.getMessage() for r in caplog.records]
-        assert messages == expected_lines + [
-            "Autocorrelation estimates at 5 steps (100 to 300); both convergence tests first passed at step 200."
+        assert messages == [
+            *expected_lines,
+            "Autocorrelation estimates at 5 steps (100 to 300); both convergence tests first passed at step 200.",
         ]
         assert messages[2].endswith("Converged.")
         assert messages[3].endswith("Not converged.")
@@ -1547,14 +1549,14 @@ class TestCalculateAutocorrEstimates:
         )
 
     @pytest.mark.parametrize(
-        "start, interval, message",
+        ("start", "interval", "message"),
         [
             (100, 0, "interval must be a positive integer, got 0."),
             (-1, 50, "start must be a non-negative integer, got -1."),
-            (250, 100, "The chain has 300 steps, too few for two autocorrelation estimates: the first would be at "
-                       "step 250 and the second at step 350. Pass a smaller start or interval."),
-            (0, 200, "The chain has 300 steps, too few for two autocorrelation estimates: the first would be at "
-                     "step 200 and the second at step 400. Pass a smaller start or interval."),
+            (250, 100, ("The chain has 300 steps, too few for two autocorrelation estimates: the first would be at "
+                        "step 250 and the second at step 350. Pass a smaller start or interval.")),
+            (0, 200, ("The chain has 300 steps, too few for two autocorrelation estimates: the first would be at "
+                      "step 200 and the second at step 400. Pass a smaller start or interval.")),
         ],
     )
     def test_invalid_schedule_raises(self, fitted, start, interval, message):
@@ -1565,7 +1567,7 @@ class TestCalculateAutocorrEstimates:
     def test_failed_call_keeps_history(self, fitted):
         """A call that raises leaves the stored history as it was."""
         fitted.calculate_autocorr_estimates(start=100, interval=100)
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match="too few for two autocorrelation estimates"):
             fitted.calculate_autocorr_estimates(start=250, interval=100)
 
         assert list(fitted.autocorr_history) == [100, 200, 300]
@@ -1640,7 +1642,7 @@ class TestAssessConvergence:
         assert not converged
 
     @pytest.mark.parametrize(
-        "step, tau, previous_tau",
+        ("step", "tau", "previous_tau"),
         [
             (15000, [536.2, 120.0], None),
             (16000, [540.6, 125.0], [540.0, 124.0]),
@@ -2462,7 +2464,7 @@ class TestGPOneDictInternals:
         assert lp._negative_log_probability_for_MAP(values) == pytest.approx(
             -self.REFERENCE["A"], rel=1e-12)
 
-    @pytest.mark.parametrize("name, value", [("gp_P", 60.0), ("gp_A", -1.0)],
+    @pytest.mark.parametrize(("name", "value"), [("gp_P", 60.0), ("gp_A", -1.0)],
                              ids=["outside_prior", "unphysical"])
     def test_posterior_minus_inf_for_bad_gp_value(self, name, value) -> None:
         """A GP value outside its prior, or unphysical for the kernel, gives -inf."""
@@ -2499,10 +2501,10 @@ class TestLogProbSignatures:
     SETUP = ["priors", "fixed_params", "free_params_names"]
     DATA = ["time", "vel", "velerr", "instrument", "unique_instruments", "t0"]
     ORDER = {
-        LogPosterior: MODEL + SETUP + DATA,
-        GPLogPosterior: MODEL + ["gp_kernel"] + SETUP + DATA,
-        LogLikelihood: MODEL + DATA,
-        GPLogLikelihood: MODEL + ["gp_kernel"] + DATA,
+        LogPosterior: [*MODEL, *SETUP, *DATA],
+        GPLogPosterior: [*MODEL, "gp_kernel", *SETUP, *DATA],
+        LogLikelihood: [*MODEL, *DATA],
+        GPLogLikelihood: [*MODEL, "gp_kernel", *DATA],
     }
     CLASSES = list(ORDER)
     IDS = [cls.__name__ for cls in CLASSES]
@@ -2551,7 +2553,7 @@ class TestLogProbSignatures:
         """Passing every argument by keyword constructs the object."""
         klass(**self._kwargs(klass))
 
-    @pytest.mark.parametrize("gp_class, partner", [(GPLogPosterior, LogPosterior),
+    @pytest.mark.parametrize(("gp_class", "partner"), [(GPLogPosterior, LogPosterior),
                                                    (GPLogLikelihood, LogLikelihood)],
                              ids=["GPLogPosterior", "GPLogLikelihood"])
     def test_gp_signature_is_partner_plus_gp_kernel(self, gp_class, partner) -> None:
@@ -2631,7 +2633,7 @@ class TestGPFitter:
             "gp_lambda_e": Parameter(50.0, fixed=False),
         }
 
-        with pytest.raises(ValueError, match="Missing required parameters.*gp_"):
+        with pytest.raises(ValueError, match=r"Missing required parameters.*gp_"):
             fitter.params = params
 
     def test_params_unexpected_gp_name(self, test_gp_data, test_gp_all_params) -> None:
@@ -2639,10 +2641,10 @@ class TestGPFitter:
         fitter = self._fitter(test_gp_data)
         params = test_gp_all_params | {"gp_scale": Parameter(1.0, fixed=False)}
 
-        with pytest.raises(ValueError, match="Unexpected parameters.*gp_scale"):
+        with pytest.raises(ValueError, match=r"Unexpected parameters.*gp_scale"):
             fitter.params = params
 
-    @pytest.mark.parametrize("name, value", [("gp_A", 0.0), ("gp_lambda_e", -1.0), ("gp_P", np.inf)])
+    @pytest.mark.parametrize(("name", "value"), [("gp_A", 0.0), ("gp_lambda_e", -1.0), ("gp_P", np.inf)])
     def test_params_invalid_gp_value(self, test_gp_data, test_gp_all_params, name, value) -> None:
         """GP values are checked on assignment: finite and, for the QP kernel, positive."""
         fitter = self._fitter(test_gp_data)
@@ -2675,7 +2677,7 @@ class TestGPFitter:
         priors = dict(test_gp_all_priors)
         del priors["gp_P"]
 
-        with pytest.raises(ValueError, match="Missing priors for parameters.*gp_P"):
+        with pytest.raises(ValueError, match=r"Missing priors for parameters.*gp_P"):
             fitter.priors = priors
 
     def test_add_priors_for_fixed_gp_param_rejected(self, test_gp_data, test_gp_all_params,
@@ -2684,7 +2686,7 @@ class TestGPFitter:
         fitter = self._fitter(test_gp_data)
         fitter.params = test_gp_all_params | {"gp_lambda_p": Parameter(0.5, fixed=True)}
 
-        with pytest.raises(ValueError, match="Unexpected priors.*gp_lambda_p"):
+        with pytest.raises(ValueError, match=r"Unexpected priors.*gp_lambda_p"):
             fitter.priors = test_gp_all_priors
 
     def test_add_priors_gp_initial_value_outside_prior(self, test_gp_data, test_gp_all_params,
@@ -2693,7 +2695,7 @@ class TestGPFitter:
         fitter = self._fitter(test_gp_data)
         fitter.params = test_gp_all_params | {"gp_P": Parameter(60.0, fixed=False)}
 
-        with pytest.raises(ValueError, match="Initial value 60.0 of parameter gp_P is invalid"):
+        with pytest.raises(ValueError, match=re.escape("Initial value 60.0 of parameter gp_P is invalid")):
             fitter.priors = test_gp_all_priors
 
     def test_get_free_params(self, test_gp_data, test_gp_all_params) -> None:
@@ -2731,7 +2733,7 @@ class TestGPFitter:
         fitter = self._fitter(test_gp_data)
         params = {"P_b": Parameter(2.0, fixed=False)}  # Too few params
 
-        with pytest.raises(ValueError, match="Missing required parameters.*Expected 13 parameters, got 1"):
+        with pytest.raises(ValueError, match=r"Missing required parameters.*Expected 13 parameters, got 1"):
             fitter.params = params
 
     def test_add_params_missing_planetary_param(self, test_gp_data, test_gp_all_params) -> None:
@@ -2740,7 +2742,7 @@ class TestGPFitter:
         params = dict(test_gp_all_params)
         del params["P_b"]
 
-        with pytest.raises(ValueError, match="Missing required parameters.*Expected 13 parameters, got 12"):
+        with pytest.raises(ValueError, match=r"Missing required parameters.*Expected 13 parameters, got 12"):
             fitter.params = params
 
     def test_add_params_unexpected_param(self, test_gp_data, test_gp_all_params) -> None:
@@ -2748,7 +2750,7 @@ class TestGPFitter:
         fitter = self._fitter(test_gp_data)
         params = test_gp_all_params | {"invalid_param": Parameter(1.0, fixed=False)}
 
-        with pytest.raises(ValueError, match="Unexpected parameters.*Expected 13 parameters, got 14"):
+        with pytest.raises(ValueError, match=r"Unexpected parameters.*Expected 13 parameters, got 14"):
             fitter.params = params
 
     def test_add_priors_missing_prior(self, test_gp_data, test_gp_all_params, test_gp_hyperpriors) -> None:
@@ -2757,7 +2759,7 @@ class TestGPFitter:
         fitter.params = test_gp_all_params
         priors = {"K_b": ravest.prior.Uniform(0, 20)} | test_gp_hyperpriors  # Missing jit_HARPS prior
 
-        with pytest.raises(ValueError, match="Missing priors for parameters.*jit_HARPS"):
+        with pytest.raises(ValueError, match=r"Missing priors for parameters.*jit_HARPS"):
             fitter.priors = priors
 
     def test_add_priors_invalid_initial_value(self, test_gp_data, test_gp_all_params, test_gp_all_priors) -> None:
@@ -2765,7 +2767,7 @@ class TestGPFitter:
         fitter = self._fitter(test_gp_data)
         fitter.params = test_gp_all_params | {"K_b": Parameter(25.0, fixed=False)}  # Outside uniform prior [0, 20]
 
-        with pytest.raises(ValueError, match="Initial value 25.0 of parameter K_b is invalid"):
+        with pytest.raises(ValueError, match=re.escape("Initial value 25.0 of parameter K_b is invalid")):
             fitter.priors = test_gp_all_priors
 
     def test_add_priors_too_many_warning(self, test_gp_data, test_gp_all_params, test_gp_all_priors) -> None:
@@ -2774,7 +2776,7 @@ class TestGPFitter:
         fitter.params = test_gp_all_params
         priors = test_gp_all_priors | {"P_b": ravest.prior.Uniform(1, 5)}  # P_b is fixed!
 
-        with pytest.raises(ValueError, match="Unexpected priors.*P_b"):
+        with pytest.raises(ValueError, match=r"Unexpected priors.*P_b"):
             fitter.priors = priors
 
     def test_get_fixed_params(self, test_gp_data, test_gp_all_params) -> None:
@@ -2807,7 +2809,7 @@ class TestGPFitter:
     @staticmethod
     def _all_fixed_fitter(data, all_params):
         fitter = TestGPFitter._fitter(data)
-        with pytest.warns(UserWarning):
+        with pytest.warns(UserWarning, match="All parameters are fixed"):
             fitter.params = {k: Parameter(v.value, fixed=True) for k, v in all_params.items()}
         return fitter
 
@@ -2906,8 +2908,8 @@ class TestGPFitterMCMC:
         all_names = ", ".join(fitter.free_params_names)
         assert any(name.startswith("gp_") for name in fitter.free_params_names)
         assert TestAdaptiveConvergence._run_warnings(caplog) == [
-            f"Reached max_steps=100 without converging. At the last check (step 100): "
-            f"tau too long for {all_names} (needs < 2.0, N/50); tau not yet stable to 1% for {all_names}."
+            (f"Reached max_steps=100 without converging. At the last check (step 100): "
+             f"tau too long for {all_names} (needs < 2.0, N/50); tau not yet stable to 1% for {all_names}.")
         ]
 
     def test_calculate_autocorr_estimates_names_gp_parameters(self, setup_gpfitter, monkeypatch, caplog):
@@ -3605,7 +3607,8 @@ class TestWalkerInitialisationWidths:
         warnings_logged = [r for r in caplog.records if r.levelno >= logging.WARNING]
         assert warnings_logged == []
         debug_messages = " ".join(r.message for r in caplog.records)
-        assert "secosw_b" in debug_messages and "e_b" in debug_messages
+        assert "secosw_b" in debug_messages
+        assert "e_b" in debug_messages
 
     def test_transformed_parameterisation_still_draws_the_ball(self, test_data) -> None:
         """Making the secosw/sesinw case explicit did not change its numbers.
@@ -3691,15 +3694,15 @@ class TestWalkerInitialisationWidths:
 
         assert [r for r in caplog.records if r.levelno >= logging.WARNING] == []
         debug_messages = " ".join(r.message for r in caplog.records)
-        assert "secosw_b" in debug_messages and "e_b" in debug_messages
+        assert "secosw_b" in debug_messages
+        assert "e_b" in debug_messages
 
         centre = fitter.params["secosw_b"].value
         column = positions[:, fitter.free_params_names.index("secosw_b")]
         assert np.all(np.abs(column - centre) < 5 * (abs(centre) * 0.1 + 0.01))
 
     def test_gpfitter_parameter_with_no_prior_anywhere_raises(
-        self, test_gp_data, test_gp_circular_params, test_gp_hyperparams,
-        test_gp_hyperpriors
+        self, test_gp_data, test_gp_circular_params, test_gp_hyperparams
     ) -> None:
         """GPFitter raises for free parameters with no prior, naming them.
 
@@ -3793,6 +3796,8 @@ class TestPriorPresenceValidation:
     def _call(fitter, entry_point, ndim):
         if entry_point == "find_map_estimate":
             fitter.find_map_estimate()
+        elif entry_point == "random":
+            fitter.generate_initial_walker_positions_random(nwalkers=2 * ndim)
         elif entry_point == "around_point":
             fitter.generate_initial_walker_positions_around_point(
                 centre=np.ones(ndim), nwalkers=2 * ndim
@@ -3800,6 +3805,8 @@ class TestPriorPresenceValidation:
         elif entry_point == "run_mcmc":
             positions = 1 + 0.01 * np.random.default_rng(0).standard_normal((2 * ndim, ndim))
             fitter.run_mcmc(positions, nwalkers=2 * ndim, max_steps=2, progress=False)
+        else:
+            raise ValueError(f"unknown entry point {entry_point!r}")
 
     @pytest.mark.parametrize("route", ["never_set", "freed_after"])
     @pytest.mark.parametrize("entry_point", ["find_map_estimate", "around_point", "run_mcmc"])
@@ -3843,15 +3850,12 @@ class TestPriorPresenceValidation:
         fitter.params = {"gp_A": Parameter(1.0, fixed=False)}  # now free, with no prior
 
         with pytest.raises(ValueError, match="No prior for free parameter") as excinfo:
-            if entry_point == "random":
-                fitter.generate_initial_walker_positions_random(nwalkers=2 * fitter.ndim)
-            else:
-                self._call(fitter, entry_point, fitter.ndim)
+            self._call(fitter, entry_point, fitter.ndim)
 
         assert "gp_A" in str(excinfo.value)
         assert "K_b" not in str(excinfo.value)
 
-    @pytest.mark.parametrize("kind, name", [("Fitter", "jit_HARPS"), ("GPFitter", "gp_A")])
+    @pytest.mark.parametrize(("kind", "name"), [("Fitter", "jit_HARPS"), ("GPFitter", "gp_A")])
     def test_walker_loop_refuses_param_without_prior_if_check_bypassed(
         self, test_data, test_gp_data, test_gp_all_params, test_gp_all_priors, monkeypatch,
         kind, name
@@ -3870,7 +3874,7 @@ class TestPriorPresenceValidation:
             fitter.params = test_gp_all_params | {"gp_A": Parameter(1.0, fixed=True)}
             fitter.priors = {k: v for k, v in test_gp_all_priors.items() if k != "gp_A"}
             fitter.params = {"gp_A": Parameter(1.0, fixed=False)}  # now free, with no prior
-        monkeypatch.setattr(fitter, "_validate_before_fit", lambda: {})
+        monkeypatch.setattr(fitter, "_validate_before_fit", lambda: {})  # noqa: PIE807
 
         with pytest.raises(ValueError, match=f"No prior for free parameter {name}"):
             fitter.generate_initial_walker_positions_random(nwalkers=2 * fitter.ndim)
@@ -3943,7 +3947,7 @@ class TestMinimumWalkers:
         before = getattr(fitter, "nwalkers", None)
         nwalkers = 2 * fitter.ndim - 1
 
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match="nwalkers must be at least"):
             fitter.run_mcmc(self._positions(centre, nwalkers), nwalkers=nwalkers,
                             max_steps=2, progress=False)
 
@@ -4275,6 +4279,8 @@ class TestPointOfUseValidation:
             rng = np.random.default_rng(0)
             positions = centre * (1 + 0.01 * rng.standard_normal((nwalkers, ndim)))
             fitter.run_mcmc(positions, nwalkers=nwalkers, max_steps=2, progress=False)
+        else:
+            raise ValueError(f"unknown entry point {entry_point!r}")
 
     @pytest.fixture(params=["Fitter", "GPFitter"])
     def fitter(self, request, test_data, test_circular_params, test_simple_priors,
@@ -4284,7 +4290,7 @@ class TestPointOfUseValidation:
                             test_gp_data, test_gp_all_params, test_gp_all_priors)
 
     @pytest.mark.parametrize("entry_point", ENTRY_POINTS)
-    @pytest.mark.parametrize("edit_id, edit, exc, match", IN_PLACE_EDITS,
+    @pytest.mark.parametrize(("edit_id", "edit", "exc", "match"), IN_PLACE_EDITS,
                              ids=[e[0] for e in IN_PLACE_EDITS])
     def test_in_place_edit_refused(self, fitter, entry_point, edit_id, edit, exc, match) -> None:
         """Each in-place edit is caught at each entry point, with the setters' own message."""
@@ -4295,7 +4301,7 @@ class TestPointOfUseValidation:
             self._call(fitter, entry_point, centre)
 
     @pytest.mark.parametrize("entry_point", ENTRY_POINTS)
-    @pytest.mark.parametrize("edit_id, edit, exc, match", GP_IN_PLACE_EDITS,
+    @pytest.mark.parametrize(("edit_id", "edit", "exc", "match"), GP_IN_PLACE_EDITS,
                              ids=[e[0] for e in GP_IN_PLACE_EDITS])
     def test_gp_in_place_edit_refused(self, test_data, test_circular_params, test_simple_priors,
                                       test_gp_data, test_gp_all_params, test_gp_all_priors,
@@ -4394,7 +4400,7 @@ class TestLogProbFactories:
         if isinstance(fitter, GPFitter):
             assert ll.gp_kernel is fitter.gp_kernel
 
-    @pytest.mark.parametrize("entry_point, factory", FACTORY_USERS, ids=[e for e, _ in FACTORY_USERS])
+    @pytest.mark.parametrize(("entry_point", "factory"), FACTORY_USERS, ids=[e for e, _ in FACTORY_USERS])
     def test_entry_point_builds_through_factory(self, fitter, monkeypatch, entry_point, factory) -> None:
         """Each entry point gets its posterior or likelihood from the factory."""
         original = getattr(type(fitter), factory)
@@ -4433,7 +4439,7 @@ class TestGPLogPosteriorSubclass:
 
         assert defined == {"__init__", "_build_log_likelihood", "log_probability"}
 
-    @pytest.mark.parametrize("klass, likelihood", [(LogPosterior, LogLikelihood),
+    @pytest.mark.parametrize(("klass", "likelihood"), [(LogPosterior, LogLikelihood),
                                                    (GPLogPosterior, GPLogLikelihood)],
                              ids=["LogPosterior", "GPLogPosterior"])
     def test_log_likelihood_attribute(self, klass, likelihood) -> None:
@@ -4514,7 +4520,7 @@ class TestGPFitterSubclass:
         with pytest.raises(RuntimeError, match=r"add_data\(\) must be called"):
             fitter.params = params
 
-    @pytest.mark.parametrize("title, expected", [("My title", "My title"), (None, ""), ("", "")],
+    @pytest.mark.parametrize(("title", "expected"), [("My title", "My title"), (None, ""), ("", "")],
                              ids=["custom", "none", "empty"])
     def test_plot_corner_title(self, fitted, title, expected) -> None:
         """plot_corner draws the title given, or none for None or ""."""
@@ -4549,7 +4555,7 @@ class TestGPFitterSubclass:
 
 RV_PHASE_PLOTS = ["plot_MAP_rv", "plot_MAP_phase", "plot_custom_rv", "plot_custom_phase",
                   "plot_best_sample_rv", "plot_best_sample_phase", "plot_posterior_rv", "plot_posterior_phase"]
-ALL_PLOTS = RV_PHASE_PLOTS + ["plot_corner", "plot_chains", "plot_lnprob", "plot_autocorr_estimates"]
+ALL_PLOTS = [*RV_PHASE_PLOTS, "plot_corner", "plot_chains", "plot_lnprob", "plot_autocorr_estimates"]
 
 
 def _set_up_plot_fitter(name):
@@ -4653,7 +4659,8 @@ class TestPlotTitles:
         """With no title given, the title drawn is the signature's default (planet letter filled in)."""
         default = _signature_default(type(plot_fitter), method, "title")
 
-        assert isinstance(default, str) and default
+        assert isinstance(default, str)
+        assert default
         assert self._drawn_titles(plot_fitter, method) == [default.replace("{planet_letter}", "b")]
 
     @pytest.mark.parametrize("title", [None, ""], ids=["none", "empty"])
@@ -4765,7 +4772,7 @@ class TestRequireMCMCRun:
         return GPFitter(["b"], Parameterisation("P K e w Tc"), GPKernel("Quasiperiodic"))
 
     @pytest.mark.parametrize("state", ["set_up", "bare"])
-    @pytest.mark.parametrize("name, method", CASES, ids=[f"{name}-{method}" for name, method in CASES])
+    @pytest.mark.parametrize(("name", "method"), CASES, ids=[f"{name}-{method}" for name, method in CASES])
     def test_raises_before_run_mcmc(self, name, method, state) -> None:
         """Before run_mcmc the method raises RuntimeError saying to call it first."""
         import matplotlib
@@ -4832,7 +4839,7 @@ class TestParamsDictOrder:
 
     def test_build_params_dict_from_dict(self, plot_fitter) -> None:
         """Free values given as a dict, in any order: keys still follow fitter.params."""
-        free = dict(reversed(list(zip(plot_fitter.free_params_names, plot_fitter.free_params_values))))
+        free = dict(reversed(list(zip(plot_fitter.free_params_names, plot_fitter.free_params_values, strict=True))))
 
         point = plot_fitter.build_params_dict(free)
 
@@ -4907,7 +4914,8 @@ class TestLogLikelihoodSubclass:
 
         mean = ll._calculate_mean_model(self.VALID)
 
-        assert np.shape(mean) == np.shape(ll.time) and np.all(np.isfinite(mean))
+        assert np.shape(mean) == np.shape(ll.time)
+        assert np.all(np.isfinite(mean))
         assert ll._calculate_mean_model(self.VALID | {"P_b": -1.0}) is None
 
     @pytest.mark.parametrize("kind", ["Fitter", "GPFitter"])
@@ -4967,7 +4975,7 @@ class TestPlanetLetters:
             self._make(kind, planet_letters)
 
     @pytest.mark.parametrize("kind", ["Fitter", "GPFitter"])
-    @pytest.mark.parametrize("planet_letters, expected", [(["b"], ["b"]), (("c", "b"), ["b", "c"]),
+    @pytest.mark.parametrize(("planet_letters", "expected"), [(["b"], ["b"]), (("c", "b"), ["b", "c"]),
                                                           (["d", "b", "c"], ["b", "c", "d"]), ([], [])],
                              ids=["b", "tuple_c_b", "d_b_c", "none"])
     def test_stored_sorted_as_list(self, kind, planet_letters, expected) -> None:
@@ -5041,7 +5049,7 @@ class TestFixedModelAttributes:
         return re.escape(f"{name} is fixed when the {kind} is created. Changing it can cause Bad Things to "
                          f"happen, so please make a new {kind} instead.")
 
-    @pytest.mark.parametrize("kind, name, new_value", [
+    @pytest.mark.parametrize(("kind", "name", "new_value"), [
         ("Fitter", "planet_letters", ["b"]),
         ("Fitter", "parameterisation", Parameterisation("P K e w Tp")),
         ("GPFitter", "planet_letters", ["b"]),

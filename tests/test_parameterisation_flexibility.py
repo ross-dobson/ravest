@@ -1,8 +1,9 @@
-#!/usr/bin/env python3
 """Test parameterisation flexibility - comprehensive test suite.
 
 Tests both prior validation/setup and MCMC integration.
 """
+
+import re
 
 import numpy as np
 import pytest
@@ -264,7 +265,7 @@ class TestParameterisationFlexibility:
         fitter = Fitter(["b"], Parameterisation("P K e w Tp"))
         fitter.add_data(time=time, vel=vel, velerr=velerr, instrument=instrument, t0=2.0)
         fitter.params = params
-        with pytest.raises(ValueError, match="Initial value 25.0 of parameter K_b is invalid for prior"):
+        with pytest.raises(ValueError, match=re.escape("Initial value 25.0 of parameter K_b is invalid for prior")):
             fitter.priors = priors
 
     def test_conflicting_priors_should_fail(self, simple_test_data) -> None:

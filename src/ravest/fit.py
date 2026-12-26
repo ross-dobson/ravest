@@ -6,7 +6,7 @@ to planetary models using various parameterisations.
 # fit.py
 import logging
 import warnings
-from typing import Callable, Dict, Optional
+from collections.abc import Callable
 
 import corner
 import emcee
@@ -82,8 +82,8 @@ class Fitter:
         _njit_kepler_rv(_dummy_M, 0.3, 10.0, 0.5)
 
         # Initialize parameter storage
-        self._params: Dict[str, Parameter] = {}
-        self._priors: Dict[str, Callable[[float], float]] = {}
+        self._params: dict[str, Parameter] = {}
+        self._priors: dict[str, Callable[[float], float]] = {}
 
     @property
     def planet_letters(self) -> list[str]:
@@ -91,7 +91,7 @@ class Fitter:
         return list(self._planet_letters)
 
     @planet_letters.setter
-    def planet_letters(self, value: list[str] | tuple[str, ...]) -> None:
+    def planet_letters(self, _value: list[str] | tuple[str, ...]) -> None:
         """Refuse to change the planet letters; make a new fitter instead."""
         self._raise_fixed_at_creation("planet_letters")
 
@@ -101,7 +101,7 @@ class Fitter:
         return self._parameterisation
 
     @parameterisation.setter
-    def parameterisation(self, value: Parameterisation) -> None:
+    def parameterisation(self, _value: Parameterisation) -> None:
         """Refuse to change the parameterisation; make a new fitter instead."""
         self._raise_fixed_at_creation("parameterisation")
 
@@ -158,7 +158,7 @@ class Fitter:
         self.t0 = t0
 
     @property
-    def params(self) -> Dict[str, Parameter]:
+    def params(self) -> dict[str, Parameter]:
         """Parameters dictionary, both free and fixed. Set via: fitter.params = param_dict.
 
         Holds every parameter of the chosen parameterisation, whether free
@@ -172,7 +172,7 @@ class Fitter:
         return self._params
 
     @params.setter
-    def params(self, new_params: Dict[str, Parameter]) -> None:
+    def params(self, new_params: dict[str, Parameter]) -> None:
         """Set parameters with a dict, checking all required params are present.
 
         You can update all or some of the parameters at once, example:
@@ -256,9 +256,9 @@ class Fitter:
                  for par_name in self.parameterisation.pars]
         for inst in self.unique_instruments:
             order += [f"g_{inst}", f"jit_{inst}"]
-        return order + ["gd", "gdd"]
+        return [*order, "gd", "gdd"]
 
-    def _validate_complete_params(self, params: Dict[str, Parameter]) -> None:
+    def _validate_complete_params(self, params: dict[str, Parameter]) -> None:
         """Validate that params dict has required parameters, astrophysically valid values."""
         # Require add_data() to have been called first (need unique_instruments)
         if not hasattr(self, "unique_instruments"):
@@ -315,7 +315,7 @@ class Fitter:
         # i.e. if two parameters both need to be fixed or free together
         self._validate_parameter_coupling(params)
 
-    def _validate_astrophysical_validity(self, params_values: Dict[str, float]) -> None:
+    def _validate_astrophysical_validity(self, params_values: dict[str, float]) -> None:
         """Validate that all parameter values are astrophysically valid."""
         # First, check that ALL parameters are finite (not NaN or infinite)
         invalid_params = { name: value for name, value in params_values.items() if not np.isfinite(value) }
@@ -350,7 +350,7 @@ class Fitter:
             if params_values[jit_key] < 0:
                 raise ValueError(f"Invalid jitter {jit_key}: {params_values[jit_key]} < 0")
 
-    def _validate_parameter_coupling(self, params: Dict[str, Parameter]) -> None:
+    def _validate_parameter_coupling(self, params: dict[str, Parameter]) -> None:
         """Validate parameter coupling constraints (e.g., secosw/sesinw must both be free or both fixed)."""
         for planet_letter in self.planet_letters:
 
@@ -423,7 +423,7 @@ class Fitter:
                 if default_parameterisation_equivalent_free_param_names:
                     for equiv_param in default_parameterisation_equivalent_free_param_names:
                         if equiv_param in provided_prior_param_names:
-                            conflicts.append((free_param_name, equiv_param))
+                            conflicts.append((free_param_name, equiv_param))  # noqa: PERF401
             else:
                 # We haven't been provided the prior for the free parameter in the current parameterisation
                 # So let's check if we were given the prior for the equivalent parameter in the default parameterisation instead
@@ -465,7 +465,7 @@ class Fitter:
         # above), now in the fixed parameter order
         return validated_priors
 
-    def _get_default_parameterisation_equivalent_free_param_name(self, free_param: str) -> Optional[list[str]]:
+    def _get_default_parameterisation_equivalent_free_param_name(self, free_param: str) -> list[str] | None:
         """Get the names of the default parameterisation equivalent parameter(s), for a single free parameter from the current parameterisation.
 
         Note this can be more than one: e.g. if you have secosw, this affects both e & w in the default parameterisation
@@ -505,6 +505,10 @@ class Fitter:
                     partner_key = f"{partner_param}_{planet_letter}"
                     if partner_key in self.free_params_names:
                         return [f"e_{planet_letter}", f"w_{planet_letter}"]
+                    else:
+                        # Partner is fixed: an (e, w) prior can't apply,
+                        # so there is no equivalent to return
+                        return None
 
                 elif base_param in ['ecosw', 'esinw']:
                     # Both ecosw and esinw map to e,w equivalents
@@ -512,6 +516,10 @@ class Fitter:
                     partner_key = f"{partner_param}_{planet_letter}"
                     if partner_key in self.free_params_names:
                         return [f"e_{planet_letter}", f"w_{planet_letter}"]
+                    else:
+                        # Partner is fixed: an (e, w) prior can't apply,
+                        # so there is no equivalent to return
+                        return None
 
                 elif base_param == 'Tc':
                     # Tc can use Tp equivalent
@@ -584,7 +592,7 @@ class Fitter:
         raise ValueError(f"Cannot convert parameter {default_param_name} to default parameterisation")
 
     @property
-    def free_params_dict(self) -> Dict[str, Parameter]:
+    def free_params_dict(self) -> dict[str, Parameter]:
         """Free parameters as dict."""
         free_pars = {}
         for par in self.params:
@@ -608,7 +616,7 @@ class Fitter:
         return len(self.free_params_names)
 
     @property
-    def fixed_params_dict(self) -> Dict[str, Parameter]:
+    def fixed_params_dict(self) -> dict[str, Parameter]:
         """Fixed parameters as dict, mapping names to Parameter objects."""
         fixed_pars = {}
         for par in self.params:
@@ -627,9 +635,9 @@ class Fitter:
         return list(self.fixed_params_dict.keys())
 
     @property
-    def fixed_params_values_dict(self) -> Dict[str, float]:
+    def fixed_params_values_dict(self) -> dict[str, float]:
         """Fixed parameters as dict mapping names to just the values."""
-        return dict(zip(self.fixed_params_names, self.fixed_params_values))
+        return dict(zip(self.fixed_params_names, self.fixed_params_values, strict=True))
 
     def _build_log_posterior(self) -> "LogPosterior":
         """Build the log posterior from the fitter's current params, priors and data.
@@ -713,10 +721,10 @@ class Fitter:
 
         if map_results.success is False:
             print(map_results)
-            warnings.warn("MAP did not succeed. Check the initial values of the parameters, and the prior functions.")
+            warnings.warn("MAP did not succeed. Check the initial values of the parameters, and the prior functions.", stacklevel=2)
 
         # Print results as dictionary (to show param names too)
-        map_results_dict = dict(zip(self.free_params_names, map_results.x))
+        map_results_dict = dict(zip(self.free_params_names, map_results.x, strict=True))
         print("MAP parameter results:", map_results_dict)
 
         # Return the scipy OptimizeResult object so that user can inspect fully if needed
@@ -899,6 +907,7 @@ class Fitter:
                             walker_position.append(np.random.uniform(low=prior.lower, high=prior.upper))
 
                         elif isinstance(prior, ravest.prior.TruncatedNormal):
+                            # A TruncatedNormal starts uniformly between its bounds too
                             walker_position.append(np.random.uniform(low=prior.lower, high=prior.upper))
 
                         elif isinstance(prior, ravest.prior.Beta):
@@ -933,7 +942,7 @@ class Fitter:
                 # Check astrophysical validity and prior compliance
                 try:
                     # Convert walker position to full parameter dict (free + fixed)
-                    free_params_dict = dict(zip(self.free_params_names, walker_position))
+                    free_params_dict = dict(zip(self.free_params_names, walker_position, strict=True))
                     all_params_dict = self.fixed_params_values_dict | free_params_dict
 
                     # Check astrophysical validity
@@ -1047,7 +1056,7 @@ class Fitter:
 
         # Validate centre point first
         try:
-            free_params_dict = dict(zip(self.free_params_names, centre))
+            free_params_dict = dict(zip(self.free_params_names, centre, strict=True))
             all_params_dict = self.fixed_params_values_dict | free_params_dict
 
             # Check astrophysical validity
@@ -1064,7 +1073,7 @@ class Fitter:
                 print(f"Centre point validated (log_prior = {log_prior})")
 
         except ValueError as e:
-            raise ValueError(f"Supplied centre point is not valid: {e}")
+            raise ValueError(f"Supplied centre point is not valid: {e}") from e
 
         # Generate walker positions around centre
         mcmc_init = []
@@ -1101,7 +1110,7 @@ class Fitter:
 
                 # Validate this walker position
                 try:
-                    free_params_dict = dict(zip(self.free_params_names, walker_position))
+                    free_params_dict = dict(zip(self.free_params_names, walker_position, strict=True))
                     all_params_dict = self.fixed_params_values_dict | free_params_dict
 
                     # Check astrophysical validity
@@ -1271,7 +1280,7 @@ class Fitter:
         # Validate every walker position for astrophysical validity and prior compliance
         # (we don't want to start any chains in invalid parameter space)
         for i, walker_position in enumerate(initial_positions):
-            walker_params_dict = dict(zip(self.free_params_names, walker_position))
+            walker_params_dict = dict(zip(self.free_params_names, walker_position, strict=True))
             all_params_dict = self.fixed_params_values_dict | walker_params_dict
 
             # Check astrophysical validity
@@ -1293,7 +1302,7 @@ class Fitter:
         sampler = emcee.EnsembleSampler(self.nwalkers, self.ndim, lp.log_probability, parameter_names=self.free_params_names)
 
         # Warn if convergence arguments provided but convergence checking disabled
-        if not check_convergence:
+        if not check_convergence:  # noqa: SIM102
             if convergence_check_interval != 1000 or convergence_check_start != 15000:
                 logging.warning(
                     "Convergence checking arguments provided but check_convergence=False. "
@@ -1352,7 +1361,7 @@ class Fitter:
             converged = False
             previous_tau = None
 
-            for sample in sampler.sample(initial_state=initial_positions, iterations=max_steps, progress=progress):
+            for _sample in sampler.sample(initial_state=initial_positions, iterations=max_steps, progress=progress):
                 # Check at first_check_iteration, then every convergence_check_interval steps
                 steps_since_first_check = sampler.iteration - first_check_iteration
                 if steps_since_first_check < 0 or steps_since_first_check % convergence_check_interval != 0:
@@ -1454,13 +1463,13 @@ class Fitter:
 
         # Parameters whose chain is not longer than 50 * tau
         long_enough = step > 50 * tau
-        too_long = [name for name, ok in zip(names, long_enough) if not ok]
+        too_long = [name for name, ok in zip(names, long_enough, strict=True) if not ok]
         if too_long:
             failures.append(f"tau too long for {', '.join(too_long)} (needs < {step / 50:.1f}, N/50)")
 
         # Parameters whose tau changed by 1% or more since the previous check
         stable = np.abs(previous_tau - tau) / tau < 0.01
-        unstable = [name for name, ok in zip(names, stable) if not ok]
+        unstable = [name for name, ok in zip(names, stable, strict=True) if not ok]
         if unstable:
             failures.append(f"tau not yet stable to 1% for {', '.join(unstable)}")
 
@@ -1567,7 +1576,7 @@ class Fitter:
         flat_samples = self.get_samples_np(discard_start=discard_start, discard_end=discard_end, thin=thin, flat=True)
         return pd.DataFrame(flat_samples, columns=self.free_params_names)
 
-    def get_samples_dict(self, discard_start: int = 0, discard_end: int = 0, thin: int = 1) -> Dict[str, np.ndarray]:
+    def get_samples_dict(self, discard_start: int = 0, discard_end: int = 0, thin: int = 1) -> dict[str, np.ndarray]:
         """Return a dict of flattened MCMC samples.
 
         Each free parameter gets a 1D (flattened) contiguous array of all its samples.
@@ -1606,7 +1615,7 @@ class Fitter:
         return {name: flat_samples[:, i] for i, name in enumerate(param_names)}
 
     def get_sampler_lnprob(self, discard_start: int = 0, discard_end: int = 0, thin: int = 1, flat: bool = False) -> np.ndarray:
-        """Returns the log probability at each step of the sampler.
+        """Return the log probability at each step of the sampler.
 
         Parameters
         ----------
@@ -1696,7 +1705,7 @@ class Fitter:
         all_params = fixed_params_dict | free_samples_dict
         return {name: all_params[name] for name in self.params}
 
-    def calculate_log_likelihood(self, params_dict: Dict[str, float]) -> float:
+    def calculate_log_likelihood(self, params_dict: dict[str, float]) -> float:
         """Calculate log-likelihood for given parameter values.
 
         Note this does not include (log-)prior probabilities, this is just the
@@ -1716,7 +1725,7 @@ class Fitter:
         log_likelihood = self._build_log_likelihood()
         return log_likelihood(params_dict)
 
-    def build_params_dict(self, free_params: np.ndarray | list | Dict[str, float]) -> Dict[str, float]:
+    def build_params_dict(self, free_params: np.ndarray | list | dict[str, float]) -> dict[str, float]:
         """Build a params dict by providing free param vals, combine with fixed param vals.
 
         Takes free parameter float values (which can be from any source e.g. MAP results, MCMC posteriors,
@@ -1780,12 +1789,12 @@ class Fitter:
                     f"(expecting {len(self.free_params_names)} values for {self.free_params_names})"
                 )
 
-            free_dict = dict(zip(self.free_params_names, free_params))
+            free_dict = dict(zip(self.free_params_names, free_params, strict=True))
             all_params = self.fixed_params_values_dict | free_dict
 
         return {name: all_params[name] for name in self.params}
 
-    def calculate_chi2(self, params_dict: Dict[str, float]) -> float:
+    def calculate_chi2(self, params_dict: dict[str, float]) -> float:
         r"""Calculate chi-squared for given parameter values.
 
         Uses LogLikelihood to avoid code duplication. Works backwards from
@@ -1829,7 +1838,7 @@ class Fitter:
 
         return chi2
 
-    def calculate_aicc(self, params_dict: Dict[str, float]) -> float:
+    def calculate_aicc(self, params_dict: dict[str, float]) -> float:
         r"""Calculate corrected Akaike Information Criterion (AICc).
 
         .. math::
@@ -1857,7 +1866,7 @@ class Fitter:
         correction = (2 * k**2 + 2 * k) / (n - k - 1)  # small-sample correction
         return aic + correction
 
-    def calculate_bic(self, params_dict: Dict[str, float]) -> float:
+    def calculate_bic(self, params_dict: dict[str, float]) -> float:
         r"""Calculate Bayesian Information Criterion (BIC) for given parameters.
 
         .. math::
@@ -1880,7 +1889,7 @@ class Fitter:
         log_like = self.calculate_log_likelihood(params_dict)
         return self.ndim * np.log(len(self.time)) - 2 * log_like
 
-    def get_sample_with_best_lnprob(self, discard_start: int = 0, discard_end: int = 0, thin: int = 1) -> Dict[str, float]:
+    def get_sample_with_best_lnprob(self, discard_start: int = 0, discard_end: int = 0, thin: int = 1) -> dict[str, float]:
         """Get free parameter values from the MCMC sample with the highest log probability.
 
         Parameters
@@ -1918,7 +1927,7 @@ class Fitter:
         best_values = samples[best_idx]
 
         # Return as dictionary
-        return dict(zip(self.free_params_names, best_values))
+        return dict(zip(self.free_params_names, best_values, strict=True))
 
     def calculate_autocorr_estimates(self, start: int = 15000, interval: int = 1000) -> dict[int, np.ndarray]:
         """Estimate the autocorrelation time at regular steps of the finished chain.
@@ -2093,7 +2102,7 @@ class Fitter:
                         logging.warning(f"Parameter '{param}' not found in free parameters, skipping")
 
             # Plot individual parameter taus
-            for i, param_name in zip(indices_to_plot, params_to_plot):
+            for i, param_name in zip(indices_to_plot, params_to_plot, strict=True):
                 ax.plot(iterations, tau_history[:, i], alpha=0.7, label=param_key_to_latex(param_name))
 
         ax.set_xlim(0, iterations.max())
@@ -2113,7 +2122,7 @@ class Fitter:
             print(f"Saved {fname}")
         plt.show()
 
-    def plot_chains(self, discard_start: int = 0, discard_end: int = 0, thin: int = 1, truths: list = None, title: str | None = "Chains plot", xlabel: str | None = "Step number", save: bool = False, fname: str = "chains_plot.png", dpi: int = 100) -> None:
+    def plot_chains(self, discard_start: int = 0, discard_end: int = 0, thin: int = 1, truths: list[float | None] | None = None, title: str | None = "Chains plot", xlabel: str | None = "Step number", save: bool = False, fname: str = "chains_plot.png", dpi: int = 100) -> None:
         """Plot MCMC chains for all free parameters.
 
         Displays the evolution of each free parameter across MCMC steps for all walkers.
@@ -2160,9 +2169,8 @@ class Fitter:
         if self.ndim == 1:
             axes = [axes]
 
-        if truths is not None:
-            if not len(truths) == self.ndim:
-                raise ValueError(f"Length of truths ({len(truths)}) must match number of free parameters ({self.ndim})")
+        if truths is not None and len(truths) != self.ndim:
+            raise ValueError(f"Length of truths ({len(truths)}) must match number of free parameters ({self.ndim})")
 
         samples = self.get_samples_np(discard_start=discard_start, discard_end=discard_end, thin=thin, flat=False)
         for i in range(self.ndim):
@@ -2240,7 +2248,7 @@ class Fitter:
             print(f"Saved {fname}")
         plt.show()
 
-    def plot_corner(self, discard_start: int = 0, discard_end: int = 0, thin: int = 1, plot_datapoints: bool = False, truths: list[float] = None, title: str | None = "Corner plots", save: bool = False, fname: str = "corner_plot.png", dpi: int = 100) -> None:
+    def plot_corner(self, discard_start: int = 0, discard_end: int = 0, thin: int = 1, plot_datapoints: bool = False, truths: list[float] | None = None, title: str | None = "Corner plots", save: bool = False, fname: str = "corner_plot.png", dpi: int = 100) -> None:
         """Create a corner plot of MCMC samples.
 
         Parameters
@@ -2286,8 +2294,10 @@ class Fitter:
             print(f"Saved {fname}")
         plt.show()
 
-    def _plot_rv(self, params: Dict[str, float], title: str = "RV Model", ylabel_main: str | None = "Radial velocity [m s$^{-1}$]", xlabel: str | None = "Time [days]", ylabel_residuals: str | None = "Residuals [m s$^{-1}$]", xlim: tuple | None = None, ylim: tuple | None = None, res_xlim: tuple | None = None, res_ylim: tuple | None = None, n_smooth: int = 1000, save: bool = False, fname: str = "rv_plot.png", dpi: int = 100) -> None:
-        """Helper function to plot RV model with given parameters.
+    def _plot_rv(self, params: dict[str, float], title: str = "RV Model", ylabel_main: str | None = "Radial velocity [m s$^{-1}$]", xlabel: str | None = "Time [days]", ylabel_residuals: str | None = "Residuals [m s$^{-1}$]", xlim: tuple | None = None, ylim: tuple | None = None, res_xlim: tuple | None = None, res_ylim: tuple | None = None, n_smooth: int = 1000, save: bool = False, fname: str = "rv_plot.png", dpi: int = 100) -> None:
+        """Plot the RV model with the given parameters.
+
+        Shared helper for plot_MAP_rv, plot_custom_rv and plot_best_sample_rv.
 
         Parameters
         ----------
@@ -2442,8 +2452,10 @@ class Fitter:
             print(f"Saved {fname}")
         plt.show()
 
-    def _plot_phase(self, planet_letter: str, params: Dict[str, float], title: str | None = None, ylabel_main: str | None = "Radial velocity [m s$^{-1}$]", xlabel: str | None = "Orbital phase", ylabel_residuals: str | None = "Residuals [m s$^{-1}$]", ylim: tuple | None = None, res_ylim: tuple | None = None, save: bool = False, fname: str = "phase_plot.png", dpi: int = 100, n_smooth: int = 1000) -> None:
-        """Helper function to plot phase-folded RV model for a single planet with given parameters.
+    def _plot_phase(self, planet_letter: str, params: dict[str, float], title: str | None = None, ylabel_main: str | None = "Radial velocity [m s$^{-1}$]", xlabel: str | None = "Orbital phase", ylabel_residuals: str | None = "Residuals [m s$^{-1}$]", ylim: tuple | None = None, res_ylim: tuple | None = None, save: bool = False, fname: str = "phase_plot.png", dpi: int = 100, n_smooth: int = 1000) -> None:
+        """Plot the phase-folded RV model for a single planet with the given parameters.
+
+        Shared helper for plot_MAP_phase, plot_custom_phase and plot_best_sample_phase.
 
         Parameters
         ----------
@@ -3449,7 +3461,7 @@ class Fitter:
             Resolution for saving (default: 100)
         """
         # Get MAP parameter values from the optimization result
-        map_params = dict(zip(self.free_params_names, map_result.x))
+        map_params = dict(zip(self.free_params_names, map_result.x, strict=True))
 
         # Combine with fixed parameters
         all_params = self.fixed_params_values_dict | map_params
@@ -3492,7 +3504,7 @@ class Fitter:
             Resolution for saving (default: 100)
         """
         # Get MAP parameter values from the optimization result
-        map_params = dict(zip(self.free_params_names, map_result.x))
+        map_params = dict(zip(self.free_params_names, map_result.x, strict=True))
 
         # Combine with fixed parameters
         all_params = self.fixed_params_values_dict | map_params
@@ -3933,7 +3945,7 @@ class LogPosterior:
 
         return total_jacobian, total_renorm, breakdown
 
-    def _convert_params_for_prior_evaluation(self, free_params_dict: dict[str, float]) -> Dict[str, float]:
+    def _convert_params_for_prior_evaluation(self, free_params_dict: dict[str, float]) -> dict[str, float]:
         """Convert free parameters for prior evaluation if needed.
 
         Parameters
@@ -3982,7 +3994,7 @@ class LogPosterior:
 
             return params_for_prior
 
-    def log_probability(self, free_params_dict: Dict[str, float]) -> float:
+    def log_probability(self, free_params_dict: dict[str, float]) -> float:
         """Calculate log posterior probability for given free parameters.
 
         Parameters
@@ -4048,7 +4060,7 @@ class LogPosterior:
         """
         # Create dicts from the names and values
         # (Assumes the order of names matches the order of values)
-        free_params_dict = dict(zip(self.free_params_names, free_params_vals))
+        free_params_dict = dict(zip(self.free_params_names, free_params_vals, strict=True))
 
         # Calculate *negative* log_probability (MAP is backwards from MCMC)
         logprob = self.log_probability(free_params_dict)
@@ -4135,7 +4147,7 @@ class LogLikelihood:
         # Precompute velerr squared - constant (observed data doesn't change) so no need to recalculate every time
         self._velerr_sq = self.velerr ** 2
 
-    def _calculate_mean_model(self, params: Dict[str, float]) -> np.ndarray | None:
+    def _calculate_mean_model(self, params: dict[str, float]) -> np.ndarray | None:
         """Calculate the RV model at the observation times: planets, trend and per-instrument gammas.
 
         Parameters
@@ -4183,7 +4195,7 @@ class LogLikelihood:
 
         return rv_total
 
-    def __call__(self, params: Dict[str, float]) -> float:
+    def __call__(self, params: dict[str, float]) -> float:
         """Calculate log likelihood for given parameters.
 
         Parameters
@@ -4226,7 +4238,7 @@ class LogPrior:
     def __init__(self, priors: dict[str, Callable[[float], float]]) -> None:
         self.priors = priors
 
-    def __call__(self, params: Dict[str, float]) -> float:
+    def __call__(self, params: dict[str, float]) -> float:
         """Calculate log prior probability for given parameters.
 
         Parameters
@@ -4240,10 +4252,10 @@ class LogPrior:
             Log prior probability
         """
         log_prior_probability = 0
-        for param in params:
+        for param, value in params.items():
             # go into the `self.priors dict``, get the Prior object for this `param`
             # and call it with the value of said param, to get the prior probability
-            log_prior_probability += self.priors[param](params[param])
+            log_prior_probability += self.priors[param](value)
 
         return log_prior_probability
 
@@ -4291,7 +4303,7 @@ class GPFitter(Fitter):
         return self._gp_kernel
 
     @gp_kernel.setter
-    def gp_kernel(self, value: GPKernel) -> None:
+    def gp_kernel(self, _value: GPKernel) -> None:
         """Refuse to change the kernel; make a new GPFitter instead."""
         self._raise_fixed_at_creation("gp_kernel")
 
@@ -4304,7 +4316,7 @@ class GPFitter(Fitter):
         """
         return super()._param_order() + self.gp_kernel.param_names
 
-    def _validate_astrophysical_validity(self, params_values: Dict[str, float]) -> None:
+    def _validate_astrophysical_validity(self, params_values: dict[str, float]) -> None:
         """Validate that all parameter values are astrophysically valid."""
         super()._validate_astrophysical_validity(params_values)
 
@@ -4312,7 +4324,7 @@ class GPFitter(Fitter):
         self.gp_kernel._validate_hyperparams_values(params_values)
 
 
-    def _get_default_parameterisation_equivalent_free_param_name(self, free_param: str) -> Optional[list[str]]:
+    def _get_default_parameterisation_equivalent_free_param_name(self, free_param: str) -> list[str] | None:
         """Get the names of the default parameterisation equivalent parameter(s), for a single free parameter from the current parameterisation.
 
         Note this can be more than one: e.g. if you have secosw, this affects both e & w in the default parameterisation
@@ -4423,7 +4435,7 @@ class GPFitter(Fitter):
         alpha = gp._get_alpha(residuals)  # L^(-1) @ residuals, where K = L @ L^T
         return jnp.dot(alpha, alpha)  # r^T @ K^(-1) @ r = alpha^T @ alpha
 
-    def calculate_chi2(self, params_dict: Dict[str, float]) -> float:
+    def calculate_chi2(self, params_dict: dict[str, float]) -> float:
         r"""Calculate chi-squared for given parameter values.
 
         For GP models, this calculates:
@@ -4474,8 +4486,10 @@ class GPFitter(Fitter):
         # Calculate chi^2 = r^T K^(-1) r using full covariance matrix
         return float(self._compute_gp_chi2(kernel, gp_ll.jax_time, velerr_jitter_squared, residuals))
 
-    def _plot_rv(self, params: Dict[str, float], title: str = "RV Model", ylabel_main: str | None = "Radial velocity [m s$^{-1}$]", xlabel: str | None = "Time [days]", ylabel_residuals: str | None = "Residuals [m s$^{-1}$]", xlim: tuple | None = None, ylim: tuple | None = None, res_xlim: tuple | None = None, res_ylim: tuple | None = None, n_smooth: int = 1000, save: bool = False, fname: str = "rv_plot.png", dpi: int = 100) -> None:
-        """Helper function to plot RV model with given parameters.
+    def _plot_rv(self, params: dict[str, float], title: str = "RV Model", ylabel_main: str | None = "Radial velocity [m s$^{-1}$]", xlabel: str | None = "Time [days]", ylabel_residuals: str | None = "Residuals [m s$^{-1}$]", xlim: tuple | None = None, ylim: tuple | None = None, res_xlim: tuple | None = None, res_ylim: tuple | None = None, n_smooth: int = 1000, save: bool = False, fname: str = "rv_plot.png", dpi: int = 100) -> None:
+        """Plot the RV model with the given parameters.
+
+        Shared helper for plot_MAP_rv, plot_custom_rv and plot_best_sample_rv.
 
         For GP fitting, this plots both the mean model (planets + trend)
         and the GP component. The GP component is predicted at smooth time points
@@ -4689,8 +4703,10 @@ class GPFitter(Fitter):
             print(f"Saved {fname}")
         plt.show()
 
-    def _plot_phase(self, planet_letter: str, params: Dict[str, float], title: str | None = None, ylabel_main: str | None = "Radial velocity [m s$^{-1}$]", xlabel: str | None = "Orbital phase", ylabel_residuals: str | None = "Residuals [m s$^{-1}$]", ylim: tuple | None = None, res_ylim: tuple | None = None, save: bool = False, fname: str = "phase_plot.png", dpi: int = 100, n_smooth: int = 1000) -> None:
-        """Helper function to plot phase-folded RV model for a single planet with given parameters.
+    def _plot_phase(self, planet_letter: str, params: dict[str, float], title: str | None = None, ylabel_main: str | None = "Radial velocity [m s$^{-1}$]", xlabel: str | None = "Orbital phase", ylabel_residuals: str | None = "Residuals [m s$^{-1}$]", ylim: tuple | None = None, res_ylim: tuple | None = None, save: bool = False, fname: str = "phase_plot.png", dpi: int = 100, n_smooth: int = 1000) -> None:
+        """Plot the phase-folded RV model for a single planet with the given parameters.
+
+        Shared helper for plot_MAP_phase, plot_custom_phase and plot_best_sample_phase.
 
         For GP fitting, this handles the challenge that the GP component cannot be
         easily separated per planet. The approach is to show the target planet signal
@@ -4958,12 +4974,12 @@ class GPFitter(Fitter):
         params = samples_dict | self.fixed_params_values_dict
 
         # Report number of effective samples
-        n_samples = len(samples_dict[list(samples_dict.keys())[0]])
+        n_samples = len(next(iter(samples_dict.values())))
         print(f"Processing {n_samples} effective samples (after discard_start={discard_start}, discard_end={discard_end}, thin={thin})")
 
         # Calculate all planets + trend RVs for both obs and smooth times
-        rv_all_planets_trend_matrix_obs = np.zeros((len(samples_dict[list(samples_dict.keys())[0]]), len(self.time)))
-        rv_all_planets_trend_matrix_smooth = np.zeros((len(samples_dict[list(samples_dict.keys())[0]]), len(tsmooth)))
+        rv_all_planets_trend_matrix_obs = np.zeros((n_samples, len(self.time)))
+        rv_all_planets_trend_matrix_smooth = np.zeros((n_samples, len(tsmooth)))
 
         # Add all planets
         for planet_letter in self.planet_letters:
@@ -5212,7 +5228,7 @@ class GPFitter(Fitter):
         params = samples_dict | self.fixed_params_values_dict
 
         # Report number of effective samples
-        n_samples = len(samples_dict[list(samples_dict.keys())[0]])
+        n_samples = len(next(iter(samples_dict.values())))
         print(f"Processing {n_samples} effective samples (after discard_start={discard_start}, discard_end={discard_end}, thin={thin})")
 
         # Get per-instrument jitter for error bars (use median from samples)
@@ -5842,7 +5858,7 @@ class GPLogPosterior(LogPosterior):
             t0=self.t0,
         )
 
-    def log_probability(self, free_params_dict: Dict[str, float]) -> float:
+    def log_probability(self, free_params_dict: dict[str, float]) -> float:
         """Calculate log posterior probability for given free parameters.
 
         Returns -inf straight away if a GP hyperparameter value is unphysical for the
@@ -5922,7 +5938,7 @@ class GPLogLikelihood(LogLikelihood):
         residuals = vel_array - mean_model
         return gp.log_probability(y=residuals)
 
-    def __call__(self, params: Dict[str, float]) -> float:
+    def __call__(self, params: dict[str, float]) -> float:
         """Calculate GP log likelihood for given parameters.
 
         Parameters

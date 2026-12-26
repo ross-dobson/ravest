@@ -722,7 +722,7 @@ class Star:
         sort_inds = np.argsort(t)
         t_sorted = t[sort_inds]
         tlin = np.linspace(t_sorted[0], t_sorted[-1], 1000)
-        fig, axs = plt.subplots(2+self.num_planets, 1,
+        _fig, axs = plt.subplots(2+self.num_planets, 1,
                                 figsize=(10, (2*10/3)+(self.num_planets*10/3)),
                                 constrained_layout=True)
 
@@ -758,9 +758,8 @@ class Star:
                            color=inst_colors[inst], ecolor=inst_colors[inst],
                            markersize=8, linestyle="None", alpha=0.8)
 
-        # Panels 3+: Individual planet phase plots
-        for n, letter in enumerate(self.planets):
-            n += 2  # we already have two subplots
+        # Panels 3+: Individual planet phase plots (after the two subplots above)
+        for n, letter in enumerate(self.planets, start=2):
             axs[n].set_title(f"Planet {letter}")
             axs[n].set_xlabel("Orbital phase")
             axs[n].set_ylabel("Radial velocity [m/s]")
@@ -827,7 +826,7 @@ def calculate_mpsini(mass_star: float, period: float, semi_amplitude: float, ecc
         If the unit is not one of "kg", "M_earth", "M_jupiter".
     """
     # convert M_s to kg, and period to s, as the formula is in SI units
-    mass_star = mass_star * (1*const.M_sun).value  # type: ignore
+    mass_star = mass_star * (1*const.M_sun).value
     period = period * (1*constants.day)
 
     mpsini_kg = semi_amplitude * (period/(2*np.pi*constants.G))**(1/3) * (mass_star)**(2/3) * (1-(eccentricity**2))**(1/2)
@@ -835,9 +834,9 @@ def calculate_mpsini(mass_star: float, period: float, semi_amplitude: float, ecc
     if unit=="kg":
         return mpsini_kg
     elif unit == "M_earth":
-        return mpsini_kg / const.M_earth.value  # type: ignore
+        return mpsini_kg / const.M_earth.value
     elif unit == "M_jupiter":
-        return mpsini_kg / const.M_jup.value  # type: ignore
+        return mpsini_kg / const.M_jup.value
     else:
         raise ValueError(f"Unit {unit} not valid. Use 'kg', 'M_earth' or 'M_jupiter'")
 

@@ -1,3 +1,4 @@
+"""Tests for the RV model: Planet, Star, Instrument, Trend and the Kepler solver."""
 import re
 
 import numpy as np
@@ -52,7 +53,7 @@ def good_star():
 
 
 def test_planet_letter_valueerror_if_multiple_letters() -> None:
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="must be a single lowercase letter"):
         Planet(
             letter="abcdefg",
             parameterisation=Parameterisation("P K e w Tp"),
@@ -61,13 +62,13 @@ def test_planet_letter_valueerror_if_multiple_letters() -> None:
 
 
 def test_planet_letter_valuerror_if_not_isalpha() -> None:
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="must be a single lowercase letter"):
         Planet(
             letter="!",
             parameterisation=Parameterisation("P K e w Tp"),
             params=known_params1(),
         )
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="must be a single lowercase letter"):
         Planet(
             letter="5",
             parameterisation=Parameterisation("P K e w Tp"),
@@ -548,7 +549,7 @@ class TestMpsini:
         """Test invalid unit raises ValueError."""
         from ravest.model import calculate_mpsini
 
-        with pytest.raises(ValueError, match="Unit.*not valid.*'kg'.*'M_earth'.*'M_jupiter'"):
+        with pytest.raises(ValueError, match=r"Unit.*not valid.*'kg'.*'M_earth'.*'M_jupiter'"):
             calculate_mpsini(1.0, 10.0, 5.0, 0.0, unit="invalid")
 
     def test_mpsini_via_planet(self) -> None:
@@ -587,7 +588,7 @@ class TestFoldTimeSeries:
         period = 2.0
         t_ref = 0.0
 
-        phases, indices = fold_time_series(times, period, t_ref)
+        phases, _indices = fold_time_series(times, period, t_ref)
 
         # All phases should be in [-0.5, 0.5]
         assert np.all(phases >= -0.5)
@@ -603,7 +604,7 @@ class TestFoldTimeSeries:
         period = 2.0
         t_ref = 0.5
 
-        phases, indices = fold_time_series(times, period, t_ref)
+        _phases, indices = fold_time_series(times, period, t_ref)
 
         # Using indices on original data should give sorted result
         assert len(indices) == len(times)
