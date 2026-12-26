@@ -41,13 +41,13 @@ repos:
     hooks:
     # Run the linter.
     -   id: ruff-check
-        types_or: [ python, pyi ]  # Don't run on Jupyter notebooks
+        types_or: [ python, pyi, jupyter ]  # Include the example notebooks
     # Run the linter with unsafe fixes too: manual stage only, never at commit.
     -   id: ruff-check
         alias: ruff-unsafe-fix
         name: ruff check --unsafe-fixes
         args: [ --fix, --unsafe-fixes ]
-        types_or: [ python, pyi ]
+        types_or: [ python, pyi, jupyter ]
         stages: [ manual ]  # Skipped at commit; run: poetry run pre-commit run ruff-unsafe-fix --hook-stage manual --files <path>
     # # Run the formatter.
     # -   id: ruff-format
