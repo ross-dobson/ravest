@@ -20,7 +20,7 @@ class Uniform:
     .. math::
 
         \log p(x) = -\log{(b - a)} \quad \text{for} \quad a \leq x \leq b \\
-        -\inf \quad \text{otherwise}
+        -\infty \quad \text{otherwise}
 
     Uses closed interval [a, b] - both boundary values are included. Note that
     for usage on eccentricity, we recommend EccentricityUniform instead, which
@@ -82,7 +82,7 @@ class EccentricityUniform:
     .. math::
 
         \log p(x) = -\log{b} \quad \text{for} \quad 0 \leq x < b \\
-        -\inf \quad \text{otherwise}
+        -\infty \quad \text{otherwise}
 
     Parameters
     ----------
@@ -196,7 +196,7 @@ class TruncatedNormal:
         \log p(x) = \log\phi\left(\frac{x - \mu}{\sigma}\right) - \log\sigma
             - \log\left[\Phi\left(\frac{b - \mu}{\sigma}\right) - \Phi\left(\frac{a - \mu}{\sigma}\right)\right]
             \quad \text{for} \quad a \leq x \leq b \\
-        -\inf \quad \text{otherwise}
+        -\infty \quad \text{otherwise}
 
     This provides a proper probability distribution that integrates to 1 over
     [a, b]. This is useful for parameters e.g. that can't go negative or
@@ -268,7 +268,7 @@ class HalfNormal:
 
         \log p(x) = \log(2) - \log(\sigma) - \frac{1}{2}\log(2\pi) - \frac{x^2}{2\sigma^2}
             \quad \text{for} \quad x \geq 0 \\
-        -\inf \quad \text{otherwise}
+        -\infty \quad \text{otherwise}
 
     This is equivalent to a Normal distribution with mean=0 that has been
     truncated at x=0 to only allow non-negative values (equivalently, the
@@ -325,7 +325,7 @@ class Rayleigh:
     .. math::
 
         \log p(x) = \log(x) - 2\log(\sigma) - \frac{x^2}{2\sigma^2} \quad \text{for} \quad x \geq 0 \\
-        -\inf \quad \text{otherwise}
+        -\infty \quad \text{otherwise}
 
     Parameters
     ----------
@@ -466,7 +466,7 @@ class Beta:
     .. math::
 
         \log p(x) = (a - 1)\log(x) + (b - 1)\log(1-x) - \log B(a,b) \quad \text{for} \quad 0 \leq x \leq 1 \\
-        -\inf \quad \text{otherwise}
+        -\infty \quad \text{otherwise}
 
     Parameters
     ----------

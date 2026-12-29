@@ -74,27 +74,27 @@ def _build_periodic(params: Mapping[str, ArrayLike]) -> kernels.Kernel:
 
 def _build_quasiperiodic(params: Mapping[str, ArrayLike]) -> kernels.Kernel:
     """Build the Quasiperiodic kernel."""
-    # LaTeX: exp{ - \frac{(x_i - x_j)^2}{2 {l}^2}}
+    # LaTeX: \exp{ - \frac{(x_i - x_j)^2}{2 {l}^2}}
     # where tinygp's "scale" l = our "gp_lambda_e"
     exp_squared = kernels.ExpSquared(scale=params["gp_lambda_e"])
 
-    # LaTeX: exp{ - \Gamma \sin^2{\pi \frac{x_i-x_j}{P}}}
+    # LaTeX: \exp{ - \Gamma \sin^2{\pi \frac{x_i-x_j}{P}}}
     # where tinygp's "scale" P = our "gp_P" P_GP
     # where tinygp's "gamma" = 1 / (2 {\lambda_p}^2)
     gamma = 1 / (2 * jnp.square(params["gp_lambda_p"]))
     exp_sine_squared = kernels.ExpSineSquared(scale=params["gp_P"], gamma=gamma)
 
-    # LaTeX A^2 * \exp{ - \frac{(x_i - x_j)^2}{2 {\lambda_e}^2}}
-    #        * exp{ - \frac{\sin^2{\pi \frac{x_i-x_j}{P}}} {2 {\lambda_p}^2}}
+    # LaTeX: A^2 * \exp{ - \frac{(x_i - x_j)^2}{2 {\lambda_e}^2}}
+    #        * \exp{ - \frac{\sin^2{\pi \frac{x_i-x_j}{P}}} {2 {\lambda_p}^2}}
     return jnp.square(params["gp_A"]) * exp_sine_squared * exp_squared
 
 
 def _build_qpcosine(params: Mapping[str, ArrayLike]) -> kernels.Kernel:
     """Build the QPCosine kernel (Nicholson & Aigrain 2022 form)."""
-    # LaTeX: exp{ - \frac{(x_i - x_j)^2}{2 {\lambda_e}^2}}
+    # LaTeX: \exp{ - \frac{(x_i - x_j)^2}{2 {\lambda_e}^2}}
     exp_squared = kernels.ExpSquared(scale=params["gp_lambda_e"])
 
-    # LaTeX: exp{ - \frac{\sin^2{\pi \frac{x_i-x_j}{P}}} {2 {\lambda_p}^2}}, as in the Quasiperiodic kernel
+    # LaTeX: \exp{ - \frac{\sin^2{\pi \frac{x_i-x_j}{P}}} {2 {\lambda_p}^2}}, as in the Quasiperiodic kernel
     gamma = 1 / (2 * jnp.square(params["gp_lambda_p"]))
     exp_sine_squared = kernels.ExpSineSquared(scale=params["gp_P"], gamma=gamma)
 
