@@ -3,7 +3,6 @@
 This module provides the main Fitter class for fitting radial velocity data
 to planetary models using various parameterisations.
 """
-# fit.py
 import logging
 import warnings
 from collections.abc import Callable
@@ -176,8 +175,10 @@ class Fitter:
         """Set parameters with a dict, checking all required params are present.
 
         You can update all or some of the parameters at once, example:
-        >>> fitter.params = {"gd": Parameter(0.002, fixed=False), "gdd": Parameter(0.001, fixed=False)}  # only update trend parameters
-        >>> fitter.params = {"P_c": Parameter(5.0, fixed=False), "K_c": Parameter(3.5, fixed=False)}  # only update some of planet C parameters
+        >>> # only update trend parameters
+        >>> fitter.params = {"gd": Parameter(0.002, fixed=False), "gdd": Parameter(0.001, fixed=False)}
+        >>> # only update some of planet C parameters
+        >>> fitter.params = {"P_c": Parameter(5.0, fixed=False), "K_c": Parameter(3.5, fixed=False)}
 
         Parameters
         ----------
@@ -426,16 +427,19 @@ class Fitter:
                             conflicts.append((free_param_name, equiv_param))  # noqa: PERF401
             else:
                 # We haven't been provided the prior for the free parameter in the current parameterisation
-                # So let's check if we were given the prior for the equivalent parameter in the default parameterisation instead
+                # So let's check if we were given the prior for the equivalent parameter
+                # in the default parameterisation instead
                 default_parameterisation_equivalent_free_param_names = self._get_default_parameterisation_equivalent_free_param_name(free_param_name)
 
-                # remember that one parameter in current parameterisation (e.g. secosw) might map to more than one equivalent in default parameterisation (e.g. both e & w)
+                # remember that one parameter in current parameterisation (e.g. secosw)
+                # might map to more than one equivalent in default parameterisation (e.g. both e & w)
                 if default_parameterisation_equivalent_free_param_names and all(eq in provided_prior_param_names for eq in default_parameterisation_equivalent_free_param_names):
                     # Found all required default equivalents
                     for equiv in default_parameterisation_equivalent_free_param_names:
                         validated_priors[equiv] = priors_dict[equiv]
                 else:
-                    # Missing prior for a free parameter in both the current parameterisation, and its equivalent in the default parameterisation
+                    # Missing prior for a free parameter in both the current parameterisation,
+                    # and its equivalent in the default parameterisation
                     if default_parameterisation_equivalent_free_param_names:
                         missing_priors.append(f"{free_param_name} (or equivalent {default_parameterisation_equivalent_free_param_names})")
                     else:
@@ -444,7 +448,10 @@ class Fitter:
         # Check for conflicts after processing all parameters
         if conflicts:
             conflict_strs = [f"{current} vs {default}" for current, default in conflicts]
-            raise ValueError(f"Conflicting priors provided for both current and default parameterisations: {', '.join(conflict_strs)}. Please provide priors for either the current parameterisation OR the equivalent default parameterisation, but not both.")
+            raise ValueError("Conflicting priors provided for both current and default parameterisations: "
+                             f"{', '.join(conflict_strs)}. "
+                             "Please provide priors for either the current parameterisation "
+                             "OR the equivalent default parameterisation, but not both.")
 
         if missing_priors:
             raise ValueError(f"Missing priors for parameters: {missing_priors}")
@@ -466,10 +473,10 @@ class Fitter:
         return validated_priors
 
     def _get_default_parameterisation_equivalent_free_param_name(self, free_param: str) -> list[str] | None:
-        """Get the names of the default parameterisation equivalent parameter(s), for a single free parameter from the current parameterisation.
+        """Get the default parameterisation equivalent(s) of a free parameter in the current parameterisation.
 
-        Note this can be more than one: e.g. if you have secosw, this affects both e & w in the default parameterisation
-        Whereas Tc just maps to Tp alone.
+        Note this can be more than one: e.g. if you have secosw, this affects both e & w in the default
+        parameterisation, whereas Tc just maps to Tp alone.
 
         Returns
         -------
@@ -490,10 +497,12 @@ class Fitter:
             else:
                 raise ValueError(f"Unknown free parameter: {free_param}")
 
-        # Contains underscore: Planetary or instrument parameters (with underscore before either planet letter or instrument name)
+        # Contains underscore: Planetary or instrument parameters
+        # (with underscore before either planet letter or instrument name)
         # e.g. P_b, or Tc_c, or jit_HARPS
         else:
-            base_param, suffix = free_param.split('_', 1)  # split only on first underscore (some instrument names may have underscores too)
+            # split only on first underscore (some instrument names may have underscores too)
+            base_param, suffix = free_param.split('_', 1)
 
             # Planetary parameters: suffix is a planet letter
             if suffix in self.planet_letters:
@@ -531,7 +540,8 @@ class Fitter:
 
                 else:
                     # Suffix is a valid planet letter, but base parameter is unrecognised, so raise an error
-                    raise ValueError(f"Free parameter {free_param} has known planet letter {planet_letter} but unrecognised base parameter {base_param}.")
+                    raise ValueError(f"Free parameter {free_param} has known planet letter {planet_letter} "
+                                     f"but unrecognised base parameter {base_param}.")
 
             # Instrument parameters: suffix is an instrument name
             elif suffix in self.unique_instruments:
@@ -543,29 +553,34 @@ class Fitter:
                     return None
 
                 else:
-                    raise ValueError(f"Free parameter {free_param} has known instrument name {suffix} but unrecognised base parameter {base_param} (expected 'g' or 'jit' only)")
+                    raise ValueError(f"Free parameter {free_param} has known instrument name {suffix} "
+                                     f"but unrecognised base parameter {base_param} (expected 'g' or 'jit' only)")
 
             # Unknown: Suffix is present, but not a planet letter or instrument, so raise an error
             else:
-                raise ValueError(f"Free parameter {free_param} has unrecognised suffix {suffix}, expected one of planet letters {self.planet_letters} or instrument names {self.unique_instruments}.")
+                raise ValueError(f"Free parameter {free_param} has unrecognised suffix {suffix}, "
+                                 f"expected one of planet letters {self.planet_letters} "
+                                 f"or instrument names {self.unique_instruments}.")
 
 
     def _check_params_values_against_priors(self, validated_priors: dict[str, Callable[[float], float]], current_free_param_names: list[str]) -> None:
-        """Check parameter values against priors (including if Prior is for the Default parameterisation equivalent parameter)."""
+        """Check parameter values against priors, including priors on the default parameterisation equivalents."""
         for prior_param_name, prior_function in validated_priors.items():
             if prior_param_name in current_free_param_names:
                 # This prior is in current parameterisation - check directly
                 param_value = self.params[prior_param_name].value
                 log_prior_probability = prior_function(param_value)
                 if not np.isfinite(log_prior_probability):
-                    raise ValueError(f"Initial value {param_value} of parameter {prior_param_name} is invalid for prior {prior_function}.")
+                    raise ValueError(f"Initial value {param_value} of parameter {prior_param_name} "
+                                     f"is invalid for prior {prior_function}.")
             else:
                 # This prior is in default parameterisation - need to convert parameter value
                 # Get the current parameter value and convert to default
                 default_param_value = self._convert_single_param_to_default(prior_param_name)
                 log_prior_probability = prior_function(default_param_value)
                 if not np.isfinite(log_prior_probability):
-                    raise ValueError(f"Initial value {default_param_value} of parameter {prior_param_name} (in default parameterisation) is invalid for prior {prior_function}.")
+                    raise ValueError(f"Initial value {default_param_value} of parameter {prior_param_name} "
+                                     f"(in default parameterisation) is invalid for prior {prior_function}.")
 
     def _convert_single_param_to_default(self, default_param_name: str) -> float:
         """Convert a single parameter from current to default parameterisation."""
@@ -893,7 +908,8 @@ class Fitter:
                 walker_position = []
                 for param_name in self.free_params_names:
                     # Check if we have a direct prior for this parameter
-                    # (because user may be fitting in a transformed parameterisation, but gave priors in the default parameterisation instead)
+                    # (because user may be fitting in a transformed parameterisation,
+                    # but gave priors in the default parameterisation instead)
                     if param_name in self.priors:
                         prior = self.priors[param_name]
 
@@ -1132,7 +1148,8 @@ class Fitter:
             if attempts >= max_attempts:
                 raise ValueError(
                     f"Could not generate astrophysically valid walker {walker_idx} after {max_attempts} attempts. "
-                    f"Consider using a larger scale parameter or checking that the centre point is not too close to prior/physical boundaries."
+                    "Consider using a larger scale parameter or checking that the centre point "
+                    "is not too close to prior/physical boundaries."
                 )
 
             if verbose:
@@ -1295,8 +1312,9 @@ class Fitter:
             if not np.isfinite(log_prior):
                 raise ValueError(f"Walker {i} is outside prior bounds (log_prior = {log_prior})")
 
-        # TODO: parameter_names argument does slightly impact performance - but not sure if it can be avoided, we do need the names
-        # and I'm not sure constructing the dictionary later ourselves manually is any quicker than passing parameter_names argument
+        # TODO: parameter_names argument does slightly impact performance - but not sure if it can be avoided,
+        # we do need the names and I'm not sure constructing the dictionary later ourselves manually
+        # is any quicker than passing parameter_names argument
 
         # Create sampler
         sampler = emcee.EnsembleSampler(self.nwalkers, self.ndim, lp.log_probability, parameter_names=self.free_params_names)
@@ -1356,7 +1374,9 @@ class Fitter:
             logging.info("...MCMC done.")
         else:
             # Convergence checking - run up to max_steps, stopping early if converged
-            logging.info(f"Starting MCMC with convergence checks: maximum {max_steps} steps, checking convergence every {convergence_check_interval} steps starting at step {first_check_iteration}...")
+            logging.info(f"Starting MCMC with convergence checks: maximum {max_steps} steps, "
+                         f"checking convergence every {convergence_check_interval} steps "
+                         f"starting at step {first_check_iteration}...")
 
             converged = False
             previous_tau = None
@@ -1921,7 +1941,8 @@ class Fitter:
         best_idx = np.argmax(lnprob)
         best_lnprob = lnprob[best_idx]
 
-        print(f"Best sample found with log probability {best_lnprob:.6f} at index {best_idx} of samples (with discard_start={discard_start}, discard_end={discard_end}, thin={thin})")
+        print(f"Best sample found with log probability {best_lnprob:.6f} at index {best_idx} of samples "
+              f"(with discard_start={discard_start}, discard_end={discard_end}, thin={thin})")
 
         # Get parameter values at that index
         best_values = samples[best_idx]
@@ -2407,7 +2428,8 @@ class Fitter:
         if title:
             ax1.set_title(title)
         ax1.legend(loc="upper right")
-        ax1.tick_params(axis='x', labelbottom=False, bottom=True, top=False, direction='in')  # Remove x-axis labels from top plot
+        # Remove x-axis labels from top plot
+        ax1.tick_params(axis='x', labelbottom=False, bottom=True, top=False, direction='in')
         ax1.tick_params(axis='y', direction='in')
 
         # Set y-axis ticks automatically based on data range
@@ -2581,7 +2603,8 @@ class Fitter:
         ax1.legend(loc="upper right")
         if title:
             ax1.set_title(title)
-        ax1.tick_params(axis='x', labelbottom=False, bottom=True, top=False, direction='in')  # Remove x-axis labels from top plot
+        # Remove x-axis labels from top plot
+        ax1.tick_params(axis='x', labelbottom=False, bottom=True, top=False, direction='in')
         ax1.tick_params(axis='y', direction='in')
 
         # Set y-axis ticks automatically based on phase data range
@@ -2964,7 +2987,8 @@ class Fitter:
         # Remove all other contributions from observed data (using median of combined other contributions)
         data_minus_others = self.vel - rv_others_total_percs[1]
 
-        # That gives us the component of the data just due to this planet. So now we can see how our modelled planet compares
+        # That gives us the component of the data just due to this planet.
+        # So now we can see how our modelled planet compares
         residuals = data_minus_others - rv_planet_data_percs[1]
 
 
@@ -3426,7 +3450,7 @@ class Fitter:
         return total_rv
 
     def plot_MAP_rv(self, map_result: scipy.optimize.OptimizeResult, n_smooth: int = 1000, title: str | None = "MAP RV", ylabel_main: str | None = "Radial velocity [m s$^{-1}$]", xlabel: str | None = "Time [days]", ylabel_residuals: str | None = "Residuals [m s$^{-1}$]", xlim: tuple | None = None, ylim: tuple | None = None, res_xlim: tuple | None = None, res_ylim: tuple | None = None, save: bool = False, fname: str = "MAP_rv.png", dpi: int = 100) -> None:
-        """Plot radial velocity data and model using MAP parameter estimates.
+        """Plot RV data and model using MAP parameter estimates.
 
         On a GPFitter, the plot also shows the GP component (conditioned on the
         residuals from the planets and trend) and the total model.
@@ -3470,7 +3494,7 @@ class Fitter:
         self._plot_rv(all_params, n_smooth=n_smooth, title=title, ylabel_main=ylabel_main, xlabel=xlabel, ylabel_residuals=ylabel_residuals, xlim=xlim, ylim=ylim, res_xlim=res_xlim, res_ylim=res_ylim, save=save, fname=fname, dpi=dpi)
 
     def plot_MAP_phase(self, planet_letter: str, map_result: scipy.optimize.OptimizeResult, n_smooth: int = 1000, title: str | None = "MAP Phase Plot - Planet {planet_letter}", ylabel_main: str | None = "Radial velocity [m s$^{-1}$]", xlabel: str | None = "Orbital phase", ylabel_residuals: str | None = "Residuals [m s$^{-1}$]", ylim: tuple | None = None, res_ylim: tuple | None = None, save: bool = False, fname: str = "MAP_phase.png", dpi: int = 100) -> None:
-        """Plot phase-folded radial velocity data and model using MAP parameter estimates.
+        """Plot phase-folded RV data and model using MAP parameter estimates.
 
         On a GPFitter, the GP's prediction at each observation is subtracted from the
         data too, along with the other planets and the trend.
@@ -3517,7 +3541,7 @@ class Fitter:
         self._plot_phase(planet_letter, all_params, n_smooth=n_smooth, title=title, ylabel_main=ylabel_main, xlabel=xlabel, ylabel_residuals=ylabel_residuals, ylim=ylim, res_ylim=res_ylim, save=save, fname=fname, dpi=dpi)
 
     def plot_custom_rv(self, params: dict, n_smooth: int = 1000, title: str | None = "Custom RV Plot", ylabel_main: str | None = "Radial velocity [m s$^{-1}$]", xlabel: str | None = "Time [days]", ylabel_residuals: str | None = "Residuals [m s$^{-1}$]", xlim: tuple | None = None, ylim: tuple | None = None, res_xlim: tuple | None = None, res_ylim: tuple | None = None, save: bool = False, fname: str = "custom_rv.png", dpi: int = 100) -> None:
-        """Plot radial velocity data and model using custom parameter values.
+        """Plot RV data and model using custom parameter values.
 
         Allows plotting with arbitrary parameter values for exploring parameter space
         or comparing theoretical models.
@@ -3575,7 +3599,7 @@ class Fitter:
         self._plot_rv(params, title=title, ylabel_main=ylabel_main, xlabel=xlabel, ylabel_residuals=ylabel_residuals, xlim=xlim, ylim=ylim, res_xlim=res_xlim, res_ylim=res_ylim, n_smooth=n_smooth, save=save, fname=fname, dpi=dpi)
 
     def plot_custom_phase(self, planet_letter: str, params: dict, n_smooth: int = 1000, title: str | None = "Custom Phase Plot - Planet {planet_letter}", ylabel_main: str | None = "Radial velocity [m s$^{-1}$]", xlabel: str | None = "Orbital phase", ylabel_residuals: str | None = "Residuals [m s$^{-1}$]", ylim: tuple | None = None, res_ylim: tuple | None = None, save: bool = False, fname: str = "custom_phase.png", dpi: int = 100) -> None:
-        """Plot phase-folded radial velocity data and model using custom parameter values.
+        """Plot phase-folded RV data and model using custom parameter values.
 
         Allows plotting phase-folded data with arbitrary parameter values for exploring
         parameter space or comparing theoretical models.
@@ -3636,7 +3660,7 @@ class Fitter:
         self._plot_phase(planet_letter, params, n_smooth=n_smooth, title=title, ylabel_main=ylabel_main, xlabel=xlabel, ylabel_residuals=ylabel_residuals, ylim=ylim, res_ylim=res_ylim, save=save, fname=fname, dpi=dpi)
 
     def plot_best_sample_rv(self, discard_start: int = 0, discard_end: int = 0, thin: int = 1, n_smooth: int = 1000, title: str | None = "Best Sample RV Plot", ylabel_main: str | None = "Radial velocity [m s$^{-1}$]", xlabel: str | None = "Time [days]", ylabel_residuals: str | None = "Residuals [m s$^{-1}$]", xlim: tuple | None = None, ylim: tuple | None = None, res_xlim: tuple | None = None, res_ylim: tuple | None = None, save: bool = False, fname: str = "best_sample_rv.png", dpi: int = 100) -> None:
-        """Plot radial velocity data and model using parameter values from the MCMC sample with highest log probability.
+        """Plot RV data and model using parameter values from the MCMC sample with highest log probability.
 
         This is useful for comparing with plot_MAP_rv() to diagnose potential issues with
         MAP convergence or MCMC mixing. The two plots should be very similar if both
@@ -3695,7 +3719,7 @@ class Fitter:
         self._plot_rv(all_params, n_smooth=n_smooth, title=title, ylabel_main=ylabel_main, xlabel=xlabel, ylabel_residuals=ylabel_residuals, xlim=xlim, ylim=ylim, res_xlim=res_xlim, res_ylim=res_ylim, save=save, fname=fname, dpi=dpi)
 
     def plot_best_sample_phase(self, planet_letter: str, discard_start: int = 0, discard_end: int = 0, thin: int = 1, n_smooth: int = 1000, title: str | None = "Best Sample Phase Plot - Planet {planet_letter}", ylabel_main: str | None = "Radial velocity [m s$^{-1}$]", xlabel: str | None = "Orbital phase", ylabel_residuals: str | None = "Residuals [m s$^{-1}$]", ylim: tuple | None = None, res_ylim: tuple | None = None, save: bool = False, fname: str = "best_sample_phase.png", dpi: int = 100) -> None:
-        """Plot phase-folded radial velocity data and model using parameter values from the MCMC sample with highest log probability.
+        """Plot phase-folded RV data and model using parameter values from the MCMC sample with highest log probability.
 
         This is useful for comparing with plot_MAP_phase() to diagnose potential issues with
         MAP convergence or MCMC mixing. The two plots should be very similar if both
@@ -4068,7 +4092,8 @@ class LogPosterior:
 
         # Handle -inf log_probability to prevent scipy RuntimeWarnings during optimisation
         # scipy's optimizer can't handle -inf values in arithmetic operations
-        # (This does mean there is a non-zero chance we could end up returning a solution that doesn't satisfy the prior functions)
+        # (This does mean there is a non-zero chance we could end up returning a solution
+        # that doesn't satisfy the prior functions)
         if not np.isfinite(neg_logprob):
             return 1e30  # Very large finite number instead of +inf
 
@@ -4325,10 +4350,10 @@ class GPFitter(Fitter):
 
 
     def _get_default_parameterisation_equivalent_free_param_name(self, free_param: str) -> list[str] | None:
-        """Get the names of the default parameterisation equivalent parameter(s), for a single free parameter from the current parameterisation.
+        """Get the default parameterisation equivalent(s) of a free parameter in the current parameterisation.
 
-        Note this can be more than one: e.g. if you have secosw, this affects both e & w in the default parameterisation
-        Whereas Tc just maps to Tp alone.
+        Note this can be more than one: e.g. if you have secosw, this affects both e & w in the default
+        parameterisation, whereas Tc just maps to Tp alone.
 
         Returns
         -------
@@ -4657,7 +4682,8 @@ class GPFitter(Fitter):
             ax1.set_title(title)
         legend = ax1.legend(loc="upper right")
         legend.set_zorder(7)
-        ax1.tick_params(axis='x', labelbottom=False, bottom=True, top=False, direction='in')  # Remove x-axis labels from top plot
+        # Remove x-axis labels from top plot
+        ax1.tick_params(axis='x', labelbottom=False, bottom=True, top=False, direction='in')
         ax1.tick_params(axis='y', direction='in')
 
         # Set y-axis ticks automatically based on data range
@@ -4975,7 +5001,8 @@ class GPFitter(Fitter):
 
         # Report number of effective samples
         n_samples = len(next(iter(samples_dict.values())))
-        print(f"Processing {n_samples} effective samples (after discard_start={discard_start}, discard_end={discard_end}, thin={thin})")
+        print(f"Processing {n_samples} effective samples "
+              f"(after discard_start={discard_start}, discard_end={discard_end}, thin={thin})")
 
         # Calculate all planets + trend RVs for both obs and smooth times
         rv_all_planets_trend_matrix_obs = np.zeros((n_samples, len(self.time)))
@@ -5229,7 +5256,8 @@ class GPFitter(Fitter):
 
         # Report number of effective samples
         n_samples = len(next(iter(samples_dict.values())))
-        print(f"Processing {n_samples} effective samples (after discard_start={discard_start}, discard_end={discard_end}, thin={thin})")
+        print(f"Processing {n_samples} effective samples "
+              f"(after discard_start={discard_start}, discard_end={discard_end}, thin={thin})")
 
         # Get per-instrument jitter for error bars (use median from samples)
         velerr_with_jit = np.zeros_like(self.velerr)
@@ -5294,7 +5322,8 @@ class GPFitter(Fitter):
         # 1) Calculate this planet's RVs at obs times and at smooth times
         # 2) Calculate all the other planets' RVs at obs times
         # 3) Calculate trend at obs times
-        # 4) Calculate GP mean at obs times (conditioned on residuals, i.e. subtract combination of planets + trend). This will give us an array of n_samples x n_obs.
+        # 4) Calculate GP mean at obs times (conditioned on residuals, i.e. subtract combination of planets + trend).
+        #    This will give us an array of n_samples x n_obs.
         # 5) Add together the matrix of (other planets + trend + GP), we get n_samples by n_obs matrix
         # 6) Take the median of this matrix, this gives us n_obs RV measurements
         # 7) subtract this from the observed data

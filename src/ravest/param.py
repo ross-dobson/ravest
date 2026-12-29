@@ -1,5 +1,4 @@
 """Parameter handling and orbital parameterisation conversions."""
-# parameterisation.py
 import numpy as np
 
 ALLOWED_PARAMETERISATIONS = ["P K e w Tp",   # default - the one used in Keplerian RV equation
@@ -350,7 +349,7 @@ class Parameterisation:
                     "Tp": inpars["Tp"]}
 
         elif self.parameterisation == "P K secosw sesinw Tc":
-            e, w, = self.convert_secosw_sesinw_to_e_w(inpars["secosw"], inpars["sesinw"])
+            e, w = self.convert_secosw_sesinw_to_e_w(inpars["secosw"], inpars["sesinw"])
             tp = self.convert_tc_to_tp(inpars["Tc"], inpars["P"], e, w)
             return {"P": inpars["P"],
                     "K": inpars["K"],

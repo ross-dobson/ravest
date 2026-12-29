@@ -3,7 +3,6 @@
 Provides classes for modelling radial velocity signals from planetary orbits
 and stellar trends (constant, linear, quadratic).
 """
-# model.py
 
 import math
 
@@ -487,7 +486,8 @@ class Trend:
         try:
             self.t0 = float(t0)
         except (TypeError, ValueError) as e:
-            raise ValueError(f"t0 must be a numeric value (recommend mean or median of observation times), but got {type(t0).__name__}: {t0}") from e
+            raise ValueError("t0 must be a numeric value (recommend mean or median of observation times), "
+                             f"but got {type(t0).__name__}: {t0}") from e
 
     def __str__(self) -> str:
         return f"Trend: $\\dot\\gamma$={self.gammadot}, $\\ddot\\gamma$={self.gammadotdot}, $t_0$={self.t0:.2f}"

@@ -1,5 +1,4 @@
 """Gaussian Process kernel management for radial velocity fitting."""
-# gp.py
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 
@@ -38,19 +37,22 @@ def _build_matern32(params: Mapping[str, ArrayLike]) -> kernels.Kernel:
 
 def _build_matern32_quasiseparable(params: Mapping[str, ArrayLike]) -> kernels.Kernel:
     """Build the Matern32_QuasiSeparable kernel."""
-    # LaTeX: A^2 (1 + \frac{\sqrt{3} |x_i - x_j|}{\lambda}) \exp{ - \frac{\sqrt{3} |x_i - x_j|}{\lambda}}, as the Matern32 kernel
+    # LaTeX: A^2 (1 + \frac{\sqrt{3} |x_i - x_j|}{\lambda})
+    #        \exp{ - \frac{\sqrt{3} |x_i - x_j|}{\lambda}}, as the Matern32 kernel
     return jnp.square(params["gp_A"]) * quasisep.Matern32(scale=params["gp_lambda"])
 
 
 def _build_matern52(params: Mapping[str, ArrayLike]) -> kernels.Kernel:
     """Build the Matern52 kernel."""
-    # LaTeX: A^2 (1 + \frac{\sqrt{5} |x_i - x_j|}{\lambda} + \frac{5 (x_i - x_j)^2}{3 \lambda^2}) \exp{ - \frac{\sqrt{5} |x_i - x_j|}{\lambda}}
+    # LaTeX: A^2 (1 + \frac{\sqrt{5} |x_i - x_j|}{\lambda} + \frac{5 (x_i - x_j)^2}{3 \lambda^2})
+    #        \exp{ - \frac{\sqrt{5} |x_i - x_j|}{\lambda}}
     return jnp.square(params["gp_A"]) * kernels.Matern52(scale=params["gp_lambda"])
 
 
 def _build_matern52_quasiseparable(params: Mapping[str, ArrayLike]) -> kernels.Kernel:
     """Build the Matern52_QuasiSeparable kernel."""
-    # LaTeX: A^2 (1 + \frac{\sqrt{5} |x_i - x_j|}{\lambda} + \frac{5 (x_i - x_j)^2}{3 \lambda^2}) \exp{ - \frac{\sqrt{5} |x_i - x_j|}{\lambda}}, as the Matern52 kernel
+    # LaTeX: A^2 (1 + \frac{\sqrt{5} |x_i - x_j|}{\lambda} + \frac{5 (x_i - x_j)^2}{3 \lambda^2})
+    #        \exp{ - \frac{\sqrt{5} |x_i - x_j|}{\lambda}}, as the Matern52 kernel
     return jnp.square(params["gp_A"]) * quasisep.Matern52(scale=params["gp_lambda"])
 
 
@@ -82,7 +84,8 @@ def _build_quasiperiodic(params: Mapping[str, ArrayLike]) -> kernels.Kernel:
     gamma = 1 / (2 * jnp.square(params["gp_lambda_p"]))
     exp_sine_squared = kernels.ExpSineSquared(scale=params["gp_P"], gamma=gamma)
 
-    # LaTeX A^2 * \exp{ - \frac{(x_i - x_j)^2}{2 {\lambda_e}^2}} * exp{ - \frac{\sin^2{\pi \frac{x_i-x_j}{P}}} {2 {\lambda_p}^2}}
+    # LaTeX A^2 * \exp{ - \frac{(x_i - x_j)^2}{2 {\lambda_e}^2}}
+    #        * exp{ - \frac{\sin^2{\pi \frac{x_i-x_j}{P}}} {2 {\lambda_p}^2}}
     return jnp.square(params["gp_A"]) * exp_sine_squared * exp_squared
 
 
@@ -99,7 +102,8 @@ def _build_qpcosine(params: Mapping[str, ArrayLike]) -> kernels.Kernel:
     # where tinygp's Cosine "scale" = P / 2
     cosine = kernels.Cosine(scale=params["gp_P"] / 2)
 
-    # LaTeX: A^2 \exp{ - \frac{(x_i - x_j)^2}{2 {\lambda_e}^2}} [\exp{ - \frac{\sin^2{\pi \frac{x_i-x_j}{P}}} {2 {\lambda_p}^2}} + f \cos{4 \pi \frac{x_i-x_j}{P}}]
+    # LaTeX: A^2 \exp{ - \frac{(x_i - x_j)^2}{2 {\lambda_e}^2}}
+    #        [\exp{ - \frac{\sin^2{\pi \frac{x_i-x_j}{P}}} {2 {\lambda_p}^2}} + f \cos{4 \pi \frac{x_i-x_j}{P}}]
     return jnp.square(params["gp_A"]) * exp_squared * (exp_sine_squared + params["gp_f"] * cosine)
 
 

@@ -1,5 +1,4 @@
 """Prior probability distributions for Bayesian fitting."""
-# prior.py
 import numpy as np
 from scipy.special import gammaln, logsumexp, xlog1py, xlogy
 from scipy.stats import halfnorm, rayleigh, truncnorm
@@ -182,7 +181,9 @@ class TruncatedNormal:
 
     .. math::
 
-        p(x) = \frac{\phi\left(\frac{x - \mu}{\sigma}\right)}{\sigma \left[\Phi\left(\frac{b - \mu}{\sigma}\right) - \Phi\left(\frac{a - \mu}{\sigma}\right)\right]} \quad \text{for} \quad a \leq x \leq b \\
+        p(x) = \frac{\phi\left(\frac{x - \mu}{\sigma}\right)}
+            {\sigma \left[\Phi\left(\frac{b - \mu}{\sigma}\right) - \Phi\left(\frac{a - \mu}{\sigma}\right)\right]}
+            \quad \text{for} \quad a \leq x \leq b \\
         0 \quad \text{otherwise}
 
     where lowercase phi is the standard normal PDF and uppercase Phi is the
@@ -192,7 +193,9 @@ class TruncatedNormal:
 
     .. math::
 
-        \log p(x) = \log\phi\left(\frac{x - \mu}{\sigma}\right) - \log\sigma - \log\left[\Phi\left(\frac{b - \mu}{\sigma}\right) - \Phi\left(\frac{a - \mu}{\sigma}\right)\right] \quad \text{for} \quad a \leq x \leq b \\
+        \log p(x) = \log\phi\left(\frac{x - \mu}{\sigma}\right) - \log\sigma
+            - \log\left[\Phi\left(\frac{b - \mu}{\sigma}\right) - \Phi\left(\frac{a - \mu}{\sigma}\right)\right]
+            \quad \text{for} \quad a \leq x \leq b \\
         -\inf \quad \text{otherwise}
 
     This provides a proper probability distribution that integrates to 1 over
@@ -263,7 +266,8 @@ class HalfNormal:
 
     .. math::
 
-        \log p(x) = \log(2) - \log(\sigma) - \frac{1}{2}\log(2\pi) - \frac{x^2}{2\sigma^2} \quad \text{for} \quad x \geq 0 \\
+        \log p(x) = \log(2) - \log(\sigma) - \frac{1}{2}\log(2\pi) - \frac{x^2}{2\sigma^2}
+            \quad \text{for} \quad x \geq 0 \\
         -\inf \quad \text{otherwise}
 
     This is equivalent to a Normal distribution with mean=0 that has been
@@ -375,13 +379,15 @@ class VanEylen19Mixture:
 
     .. math::
 
-        p(x) = (1-f) \cdot p_{\text{HalfNormal}}(x; \sigma_{\text{normal}}) + f \cdot p_{\text{Rayleigh}}(x; \sigma_{\text{rayleigh}})
+        p(x) = (1-f) \cdot p_{\text{HalfNormal}}(x; \sigma_{\text{normal}})
+            + f \cdot p_{\text{Rayleigh}}(x; \sigma_{\text{rayleigh}})
 
     The log probability is:
 
     .. math::
 
-        \log p(x) = \log\left[(1-f) \cdot p_{\text{HalfNormal}}(x; \sigma_{\text{normal}}) + f \cdot p_{\text{Rayleigh}}(x; \sigma_{\text{rayleigh}})\right]
+        \log p(x) = \log\left[(1-f) \cdot p_{\text{HalfNormal}}(x; \sigma_{\text{normal}})
+            + f \cdot p_{\text{Rayleigh}}(x; \sigma_{\text{rayleigh}})\right]
 
     where:
     - f = 0 indicates a pure half-Normal distribution (low eccentricities)
