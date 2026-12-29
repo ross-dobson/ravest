@@ -107,10 +107,11 @@ def _build_celerite_qp_quasiseparable(params: Mapping[str, ArrayLike]) -> kernel
     """Build the CeleriteQP_QuasiSeparable kernel (Foreman-Mackey et al. 2017, eq. 56)."""
     # LaTeX: \frac{B}{2 + C} \exp{ - \frac{|x_i - x_j|}{\lambda}} [\cos{2 \pi \frac{x_i-x_j}{P}} + 1 + C], with B = A^2
     b, c, lam = jnp.square(params["gp_A"]), params["gp_C"], params["gp_lambda"]
-    # the non-oscillating part, B (1 + C) / (2 + C) e^{-tau / lambda}, plus the oscillating part as a
-    # celerite term a e^{-c tau} cos(d tau) (b = 0)
-    return (b * (1 + c) / (2 + c) * quasisep.Exp(scale=lam)
-            + quasisep.Celerite(a=b / (2 + c), b=0.0, c=1 / lam, d=2 * jnp.pi / params["gp_P"]))
+    # the non-oscillating part, B (1 + C) / (2 + C) e^{-tau / lambda}
+    non_oscillating = b * (1 + c) / (2 + c) * quasisep.Exp(scale=lam)
+    # the oscillating part, as a celerite term a e^{-c tau} cos(d tau) (b = 0)
+    oscillating = quasisep.Celerite(a=b / (2 + c), b=0.0, c=1 / lam, d=2 * jnp.pi / params["gp_P"])
+    return non_oscillating + oscillating
 
 
 def _build_sho_quasiseparable(params: Mapping[str, ArrayLike]) -> kernels.Kernel:
@@ -125,11 +126,12 @@ def _build_double_sho_quasiseparable(params: Mapping[str, ArrayLike]) -> kernels
     # main mode: Q_1 = 1/2 + Q_0 + \delta Q, damped oscillations at P, variance A^2 / (1 + f)
     q1 = 0.5 + params["gp_Q0"] + params["gp_dQ"]
     w1 = 4 * jnp.pi * q1 / (period * jnp.sqrt(4 * jnp.square(q1) - 1))
+    main_mode = quasisep.SHO(omega=w1, quality=q1, sigma=amp / jnp.sqrt(1 + f))
     # half-period mode: Q_2 = 1/2 + Q_0 (also in w_2, as celerite2's code), at P / 2, variance f A^2 / (1 + f)
     q2 = 0.5 + params["gp_Q0"]
     w2 = 8 * jnp.pi * q2 / (period * jnp.sqrt(4 * jnp.square(q2) - 1))
-    return (quasisep.SHO(omega=w1, quality=q1, sigma=amp / jnp.sqrt(1 + f))
-            + quasisep.SHO(omega=w2, quality=q2, sigma=amp * jnp.sqrt(f / (1 + f))))
+    half_period_mode = quasisep.SHO(omega=w2, quality=q2, sigma=amp * jnp.sqrt(f / (1 + f)))
+    return main_mode + half_period_mode
 
 
 _KERNELS: dict[str, _KernelEntry] = {
