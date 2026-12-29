@@ -269,7 +269,7 @@ class TestParameterisationFlexibility:
             fitter.priors = priors
 
     def test_conflicting_priors_should_fail(self, simple_test_data) -> None:
-        """Test that providing both current and default parameterisation priors raises an error (single instrument: HARPS)."""
+        """Test that providing both current and default parameterisation priors raises an error (one instrument)."""
         time, vel, velerr, instrument = simple_test_data
         params = {
             "P_b": Parameter(5.0, fixed=False),
@@ -296,7 +296,8 @@ class TestParameterisationFlexibility:
         fitter = Fitter(["b"], Parameterisation("P K secosw sesinw Tc"))
         fitter.add_data(time=time, vel=vel, velerr=velerr, instrument=instrument, t0=2.0)
         fitter.params = params
-        with pytest.raises(ValueError, match="Conflicting priors provided for both current and default parameterisations"):
+        with pytest.raises(ValueError, match="Conflicting priors provided "
+                                             "for both current and default parameterisations"):
             fitter.priors = priors
 
     # ==================== MCMC Integration Tests ====================
