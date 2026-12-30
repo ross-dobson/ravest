@@ -2667,6 +2667,8 @@ class Fitter:
             Filename to save (default: "phase_plot.png")
         dpi : int, optional
             Resolution for saving (default: 100)
+        n_smooth : int, optional
+            Number of points in the smooth model curve (default: 1000)
         """
         # Calculate per-instrument jitter for error bars
         velerr_with_jit = np.zeros_like(self.velerr)
@@ -5381,6 +5383,8 @@ class GPFitter(Fitter):
             Filename to save (default: "phase_plot.png")
         dpi : int, optional
             Resolution for saving (default: 100)
+        n_smooth : int, optional
+            Number of points in the smooth model curve (default: 1000)
         """
         # Calculate per-instrument jitter for error bars
         velerr_with_jit = np.zeros_like(self.velerr)

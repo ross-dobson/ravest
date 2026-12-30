@@ -202,6 +202,17 @@ class Parameterisation:
         transiting the star from the observer's viewpoint/inclination. Therefore
         technically this is a time of (inferior) conjunction.
 
+        Parameters
+        ----------
+        time_peri : `float`
+            The time of periastron passage (day).
+        period : `float`
+            The orbital period of the planet (day).
+        eccentricity : `float`
+            The eccentricity of the orbit, 0 <= e < 1 (dimensionless).
+        arg_peri : `float`
+            The argument of periastron of the star (radians).
+
         Returns
         -------
         `float`
@@ -218,6 +229,17 @@ class Parameterisation:
         arg_peri: float | np.ndarray,
     ) -> float | np.ndarray:
         """Calculate the time of periastron passage, given time of primary transit.
+
+        Parameters
+        ----------
+        time_conj : `float`
+            The time of primary transit centre/inferior conjunction (day).
+        period : `float`
+            The orbital period of the planet (day).
+        eccentricity : `float`
+            The eccentricity of the orbit, 0 <= e < 1 (dimensionless).
+        arg_peri : `float`
+            The argument of periastron of the star (radians).
 
         Returns
         -------
@@ -478,7 +500,10 @@ class Parameterisation:
     def log_jacobian_determinant(self) -> float:
         """Log absolute Jacobian determinant ``|d(e,w)/d(u,v)|`` for this parameterisation.
 
-        Returns log(2) for the secosw/sesinw parameterisation, else 0.0.
+        Returns
+        -------
+        float
+            log(2) for the secosw/sesinw parameterisation, else 0.0.
         """
         if "secosw" in self.parameterisation:
             return np.log(2)

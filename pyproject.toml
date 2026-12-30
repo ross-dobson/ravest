@@ -64,7 +64,7 @@ exclude = ["tests/*", "*.ipynb"]  # laid out by hand to read well
 
 [tool.ruff.lint]
 # Families are selected whole: after updating ruff, review the rules newly added to them.
-select = ["E", "F", "W", "I", "D", "ANN", "A", "ARG", "B", "C4", "EXE", "FURB", "G", "ISC",
+select = ["E", "F", "W", "I", "D", "D417", "ANN", "A", "ARG", "B", "C4", "EXE", "FURB", "G", "ISC",
           "LOG", "NPY", "PD", "PERF", "PGH", "PIE", "PLC", "PLE", "PLW", "PT", "PTH", "RET",
           "RUF", "SIM", "UP"]
 ignore = [
