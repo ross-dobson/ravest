@@ -55,9 +55,12 @@ nbstripout = "^0.9.1"
 pre-commit = "^4.5.1"
 
 [tool.ruff]
-line-length = 88
+line-length = 120
 fix = true
 extend-exclude = ["*.md"]  # keep ruff off the Python examples in the Markdown docs
+
+[tool.ruff.format]
+exclude = ["tests/*", "*.ipynb"]  # laid out by hand to read well
 
 [tool.ruff.lint]
 # Families are selected whole: after updating ruff, review the rules newly added to them.

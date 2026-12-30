@@ -19,6 +19,7 @@ from ravest.param import Parameterisation
 # numba's @njit cannot compile methods on Python classes.
 # They are called by Planet.radial_velocity() via _compute_rv().
 
+
 @numba.njit(cache=True)
 def _solve_kepler(Mi: float, e: float) -> tuple[float, float]:
     r"""Solve Kepler's equation for a single mean anomaly value.
@@ -42,7 +43,7 @@ def _solve_kepler(Mi: float, e: float) -> tuple[float, float]:
         Sine of the eccentric anomaly.
     """
     tol = 1.48e-08  # scipy default tolerance
-    maxiter = 50    # scipy default max iterations
+    maxiter = 50  # scipy default max iterations
 
     # Initial guess E0 = M (good for low-moderate eccentricity)
     Ei = Mi
@@ -53,9 +54,9 @@ def _solve_kepler(Mi: float, e: float) -> tuple[float, float]:
         cos_E = math.cos(Ei)
 
         # f(E) = E - e*sin(E) - M and its first two derivatives
-        f = Ei - e * sin_E - Mi        # f(E)
-        fp = 1.0 - e * cos_E           # f'(E)
-        fpp = e * sin_E                # f''(E)
+        f = Ei - e * sin_E - Mi  # f(E)
+        fp = 1.0 - e * cos_E  # f'(E)
+        fpp = e * sin_E  # f''(E)
 
         # Halley's method: E_new = E - f / (f' - f*f''/(2*f'))
         E_new = Ei - f / (fp - (f * fpp) / (2.0 * fp))
@@ -122,8 +123,7 @@ def _true_anomaly(cos_E: float, sin_E: float, e: float, sqrt_1me2: float) -> tup
 
 
 @numba.njit(cache=True)
-def _radial_velocity_from_f(cos_f: float, sin_f: float, K: float,
-                            cos_w: float, sin_w: float, e_cos_w: float) -> float:
+def _radial_velocity_from_f(cos_f: float, sin_f: float, K: float, cos_w: float, sin_w: float, e_cos_w: float) -> float:
     r"""Compute radial velocity from the true anomaly of a single observation.
 
     Uses the trig identity
@@ -288,10 +288,11 @@ class Planet:
         # Raises a ValueError if any parameter is invalid
         self.parameterisation.validate_default_parameterisation_params(self._rvparams)
 
-
     def __repr__(self) -> str:
         class_name = type(self).__name__
-        return f"{class_name}(letter={self.letter!r}, parameterisation={self.parameterisation!r}, params={self.params!r})"
+        return (
+            f"{class_name}(letter={self.letter!r}, parameterisation={self.parameterisation!r}, params={self.params!r})"
+        )
 
     def __str__(self) -> str:
         class_name = type(self).__name__
@@ -486,8 +487,10 @@ class Trend:
         try:
             self.t0 = float(t0)
         except (TypeError, ValueError) as e:
-            raise ValueError("t0 must be a numeric value (recommend mean or median of observation times), "
-                             f"but got {type(t0).__name__}: {t0}") from e
+            raise ValueError(
+                "t0 must be a numeric value (recommend mean or median of observation times), "
+                f"but got {type(t0).__name__}: {t0}"
+            ) from e
 
     def __str__(self) -> str:
         return f"Trend: $\\dot\\gamma$={self.gammadot}, $\\ddot\\gamma$={self.gammadotdot}, $t_0$={self.t0:.2f}"
@@ -567,8 +570,8 @@ class Star:
         # Warn if planet letter already exists (will overwrite)
         if planet.letter in self.planets:
             import warnings
-            warnings.warn(f"Planet {planet.letter} already exists and will be overwritten",
-                         UserWarning, stacklevel=2)
+
+            warnings.warn(f"Planet {planet.letter} already exists and will be overwritten", UserWarning, stacklevel=2)
 
         self.planets[planet.letter] = planet
         self.num_planets = len(self.planets)
@@ -595,9 +598,11 @@ class Star:
             A `ravest.model.Instrument` object
         """
         import warnings
+
         if instrument.name in self.instruments:
-            warnings.warn(f"Instrument {instrument.name} already exists and will be overwritten",
-                         UserWarning, stacklevel=2)
+            warnings.warn(
+                f"Instrument {instrument.name} already exists and will be overwritten", UserWarning, stacklevel=2
+            )
         self.instruments[instrument.name] = instrument
 
     def gamma_offsets(self, instrument: np.ndarray) -> np.ndarray:
@@ -620,7 +625,7 @@ class Star:
         """
         result = np.zeros(len(instrument))
         for name, inst in self.instruments.items():
-            mask = (instrument == name)
+            mask = instrument == name
             result[mask] = inst.g
         return result
 
@@ -639,7 +644,7 @@ class Star:
         """
         result = np.zeros(len(instrument))
         for name, inst in self.instruments.items():
-            mask = (instrument == name)
+            mask = instrument == name
             result[mask] = inst.jit
         return result
 
@@ -687,8 +692,7 @@ class Star:
         """
         return self.planets[planet_letter].mpsini(self.mass, unit)
 
-    def phase_plot(self, t: np.ndarray, ydata: np.ndarray, yerr: np.ndarray,
-                   instrument: np.ndarray) -> None:
+    def phase_plot(self, t: np.ndarray, ydata: np.ndarray, yerr: np.ndarray, instrument: np.ndarray) -> None:
         """Generate a phase plot for each planet.
 
         Given RV ``ydata`` at time ``t`` with errorbars ``yerr``, generates a phase
@@ -714,17 +718,16 @@ class Star:
 
         # Get unique instruments (case-insensitive order, as in the fitters) and assign colours
         unique_instruments = sorted(np.unique(instrument), key=str.lower)
-        colors = plt.rcParams['axes.prop_cycle'].by_key()['color']
-        inst_colors = {inst: colors[i % len(colors)]
-                       for i, inst in enumerate(unique_instruments)}
+        colors = plt.rcParams["axes.prop_cycle"].by_key()["color"]
+        inst_colors = {inst: colors[i % len(colors)] for i, inst in enumerate(unique_instruments)}
 
         # Sort data by time for plotting
         sort_inds = np.argsort(t)
         t_sorted = t[sort_inds]
         tlin = np.linspace(t_sorted[0], t_sorted[-1], 1000)
-        _fig, axs = plt.subplots(2+self.num_planets, 1,
-                                figsize=(10, (2*10/3)+(self.num_planets*10/3)),
-                                constrained_layout=True)
+        _fig, axs = plt.subplots(
+            2 + self.num_planets, 1, figsize=(10, (2 * 10 / 3) + (self.num_planets * 10 / 3)), constrained_layout=True
+        )
 
         # Panel 1: Observed data with complete system model overlay
         axs[0].set_title("Stellar radial velocity")
@@ -739,11 +742,21 @@ class Star:
 
         # Plot data points coloured by instrument
         for inst in unique_instruments:
-            mask = (instrument == inst)
-            axs[0].errorbar(t[mask], ydata_corrected[mask], yerr=yerr[mask],
-                           marker="o", color=inst_colors[inst], mfc="white",
-                           ecolor=inst_colors[inst], markersize=8,
-                           linestyle="None", zorder=3, label=inst, alpha=0.8)
+            mask = instrument == inst
+            axs[0].errorbar(
+                t[mask],
+                ydata_corrected[mask],
+                yerr=yerr[mask],
+                marker="o",
+                color=inst_colors[inst],
+                mfc="white",
+                ecolor=inst_colors[inst],
+                markersize=8,
+                linestyle="None",
+                zorder=3,
+                label=inst,
+                alpha=0.8,
+            )
         axs[0].legend()
 
         # Panel 2: Observed minus calculated (O-C) residuals
@@ -752,11 +765,19 @@ class Star:
         axs[1].set_ylabel("Residual [m s$^{-1}$]")
         axs[1].axhline(y=0, color="k", linestyle="-")
         for inst in unique_instruments:
-            mask = (instrument == inst)
-            axs[1].errorbar(t[mask], ydata_corrected[mask] - modelled_rv_tdata[mask],
-                           yerr=yerr[mask], marker="o", mfc="white",
-                           color=inst_colors[inst], ecolor=inst_colors[inst],
-                           markersize=8, linestyle="None", alpha=0.8)
+            mask = instrument == inst
+            axs[1].errorbar(
+                t[mask],
+                ydata_corrected[mask] - modelled_rv_tdata[mask],
+                yerr=yerr[mask],
+                marker="o",
+                mfc="white",
+                color=inst_colors[inst],
+                ecolor=inst_colors[inst],
+                markersize=8,
+                linestyle="None",
+                alpha=0.8,
+            )
 
         # Panels 3+: Individual planet phase plots (after the two subplots above)
         for n, letter in enumerate(self.planets, start=2):
@@ -789,17 +810,28 @@ class Star:
 
             # Plot phase-folded data coloured by instrument
             for inst in unique_instruments:
-                mask = (instrument == inst)
+                mask = instrument == inst
                 t_inst = t[mask]
                 y_inst = subtracted_data[mask]
                 yerr_inst = yerr[mask]
                 tdata_fold_sorted, tdata_inds = fold_time_series(t_inst, p, tc)
-                axs[n].errorbar(tdata_fold_sorted, y_inst[tdata_inds],
-                               yerr=yerr_inst[tdata_inds], marker="o", mfc="white",
-                               color=inst_colors[inst], ecolor=inst_colors[inst],
-                               markersize=8, linestyle="None", alpha=0.8)
+                axs[n].errorbar(
+                    tdata_fold_sorted,
+                    y_inst[tdata_inds],
+                    yerr=yerr_inst[tdata_inds],
+                    marker="o",
+                    mfc="white",
+                    color=inst_colors[inst],
+                    ecolor=inst_colors[inst],
+                    markersize=8,
+                    linestyle="None",
+                    alpha=0.8,
+                )
 
-def calculate_mpsini(mass_star: float, period: float, semi_amplitude: float, eccentricity: float, unit: str = "kg") -> float:
+
+def calculate_mpsini(
+    mass_star: float, period: float, semi_amplitude: float, eccentricity: float, unit: str = "kg"
+) -> float:
     """Calculate the minimum mass of the planet.
 
     Parameters
@@ -826,12 +858,17 @@ def calculate_mpsini(mass_star: float, period: float, semi_amplitude: float, ecc
         If the unit is not one of "kg", "M_earth", "M_jupiter".
     """
     # convert M_s to kg, and period to s, as the formula is in SI units
-    mass_star = mass_star * (1*const.M_sun).value
-    period = period * (1*constants.day)
+    mass_star = mass_star * (1 * const.M_sun).value
+    period = period * (1 * constants.day)
 
-    mpsini_kg = semi_amplitude * (period/(2*np.pi*constants.G))**(1/3) * (mass_star)**(2/3) * (1-(eccentricity**2))**(1/2)
+    mpsini_kg = (
+        semi_amplitude
+        * (period / (2 * np.pi * constants.G)) ** (1 / 3)
+        * (mass_star) ** (2 / 3)
+        * (1 - (eccentricity**2)) ** (1 / 2)
+    )
 
-    if unit=="kg":
+    if unit == "kg":
         return mpsini_kg
     elif unit == "M_earth":
         return mpsini_kg / const.M_earth.value
@@ -873,6 +910,6 @@ def fold_time_series(times: np.ndarray, period: float, t_ref: float) -> tuple[np
     >>> # phases will be sorted from -0.5 to 0.5
     >>> # indices can be used to sort other arrays consistently
     """
-    phases = ((times - t_ref + 0.5*period) % period - 0.5*period) / period
+    phases = ((times - t_ref + 0.5 * period) % period - 0.5 * period) / period
     sort_indices = np.argsort(phases)
     return phases[sort_indices], sort_indices

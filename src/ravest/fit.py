@@ -3,6 +3,7 @@
 This module provides the main Fitter class for fitting radial velocity data
 to planetary models using various parameterisations.
 """
+
 import logging
 import warnings
 from collections.abc import Callable
@@ -143,9 +144,7 @@ class Fitter:
         not necessarily the order they were passed in.
         """
         if not (len(time) == len(vel) == len(velerr) == len(instrument)):
-            raise ValueError(
-                "Time, velocity, uncertainty, and instrument arrays must be the same length."
-            )
+            raise ValueError("Time, velocity, uncertainty, and instrument arrays must be the same length.")
 
         time, vel, velerr, instrument = (np.asarray(a) for a in (time, vel, velerr, instrument))
         order = np.lexsort((velerr, vel, instrument, time))  # by time; lexsort's last key is the primary one
@@ -212,7 +211,7 @@ class Fitter:
                 "generate_initial_walker_positions_*, run_mcmc) require at least one "
                 "free parameter (fixed=False).",
                 UserWarning,
-                stacklevel=2
+                stacklevel=2,
             )
 
     @property
@@ -252,9 +251,11 @@ class Fitter:
         Planets sorted by letter, each in the parameterisation's order; then g and jit per
         instrument, in ``unique_instruments`` order; then the trend's gd and gdd.
         """
-        order = [f"{par_name}_{planet_letter}"
-                 for planet_letter in sorted(self.planet_letters)
-                 for par_name in self.parameterisation.pars]
+        order = [
+            f"{par_name}_{planet_letter}"
+            for planet_letter in sorted(self.planet_letters)
+            for par_name in self.parameterisation.pars
+        ]
         for inst in self.unique_instruments:
             order += [f"g_{inst}", f"jit_{inst}"]
         return [*order, "gd", "gdd"]
@@ -264,8 +265,7 @@ class Fitter:
         # Require add_data() to have been called first (need unique_instruments)
         if not hasattr(self, "unique_instruments"):
             raise RuntimeError(
-                "add_data() must be called before setting params "
-                "(need instrument list for per-instrument parameters)"
+                "add_data() must be called before setting params (need instrument list for per-instrument parameters)"
             )
 
         expected_params = set(self._param_order())
@@ -319,9 +319,9 @@ class Fitter:
     def _validate_astrophysical_validity(self, params_values: dict[str, float]) -> None:
         """Validate that all parameter values are astrophysically valid."""
         # First, check that ALL parameters are finite (not NaN or infinite)
-        invalid_params = { name: value for name, value in params_values.items() if not np.isfinite(value) }
+        invalid_params = {name: value for name, value in params_values.items() if not np.isfinite(value)}
         if invalid_params:
-            raise ValueError( "Invalid parameters detected: " + ", ".join(f"{k}={v}" for k, v in invalid_params.items()) )
+            raise ValueError("Invalid parameters detected: " + ", ".join(f"{k}={v}" for k, v in invalid_params.items()))
 
         # Validate planetary parameters for each planet
         for planet_letter in self.planet_letters:
@@ -354,7 +354,6 @@ class Fitter:
     def _validate_parameter_coupling(self, params: dict[str, Parameter]) -> None:
         """Validate parameter coupling constraints (e.g., secosw/sesinw must both be free or both fixed)."""
         for planet_letter in self.planet_letters:
-
             # Check secosw/sesinw coupling
             secosw_key = f"secosw_{planet_letter}"
             sesinw_key = f"sesinw_{planet_letter}"
@@ -420,7 +419,9 @@ class Fitter:
                 validated_priors[free_param_name] = priors_dict[free_param_name]
 
                 # Check if user ALSO provided equivalent default priors (conflict!)
-                default_parameterisation_equivalent_free_param_names = self._get_default_parameterisation_equivalent_free_param_name(free_param_name)
+                default_parameterisation_equivalent_free_param_names = (
+                    self._get_default_parameterisation_equivalent_free_param_name(free_param_name)
+                )
                 if default_parameterisation_equivalent_free_param_names:
                     for equiv_param in default_parameterisation_equivalent_free_param_names:
                         if equiv_param in provided_prior_param_names:
@@ -429,11 +430,15 @@ class Fitter:
                 # We haven't been provided the prior for the free parameter in the current parameterisation
                 # So let's check if we were given the prior for the equivalent parameter
                 # in the default parameterisation instead
-                default_parameterisation_equivalent_free_param_names = self._get_default_parameterisation_equivalent_free_param_name(free_param_name)
+                default_parameterisation_equivalent_free_param_names = (
+                    self._get_default_parameterisation_equivalent_free_param_name(free_param_name)
+                )
 
                 # remember that one parameter in current parameterisation (e.g. secosw)
                 # might map to more than one equivalent in default parameterisation (e.g. both e & w)
-                if default_parameterisation_equivalent_free_param_names and all(eq in provided_prior_param_names for eq in default_parameterisation_equivalent_free_param_names):
+                if default_parameterisation_equivalent_free_param_names and all(
+                    eq in provided_prior_param_names for eq in default_parameterisation_equivalent_free_param_names
+                ):
                     # Found all required default equivalents
                     for equiv in default_parameterisation_equivalent_free_param_names:
                         validated_priors[equiv] = priors_dict[equiv]
@@ -441,17 +446,21 @@ class Fitter:
                     # Missing prior for a free parameter in both the current parameterisation,
                     # and its equivalent in the default parameterisation
                     if default_parameterisation_equivalent_free_param_names:
-                        missing_priors.append(f"{free_param_name} (or equivalent {default_parameterisation_equivalent_free_param_names})")
+                        missing_priors.append(
+                            f"{free_param_name} (or equivalent {default_parameterisation_equivalent_free_param_names})"
+                        )
                     else:
                         missing_priors.append(free_param_name)
 
         # Check for conflicts after processing all parameters
         if conflicts:
             conflict_strs = [f"{current} vs {default}" for current, default in conflicts]
-            raise ValueError("Conflicting priors provided for both current and default parameterisations: "
-                             f"{', '.join(conflict_strs)}. "
-                             "Please provide priors for either the current parameterisation "
-                             "OR the equivalent default parameterisation, but not both.")
+            raise ValueError(
+                "Conflicting priors provided for both current and default parameterisations: "
+                f"{', '.join(conflict_strs)}. "
+                "Please provide priors for either the current parameterisation "
+                "OR the equivalent default parameterisation, but not both."
+            )
 
         if missing_priors:
             raise ValueError(f"Missing priors for parameters: {missing_priors}")
@@ -490,8 +499,8 @@ class Fitter:
             If `free_param` is not a recognised planet, instrument, or trend parameter.
         """
         # No underscore (expected to be a system trend parameter)
-        if '_' not in free_param:
-            if free_param in ['gd', 'gdd']:
+        if "_" not in free_param:
+            if free_param in ["gd", "gdd"]:
                 # These are the same in all parameterisations
                 return None
             else:
@@ -502,15 +511,15 @@ class Fitter:
         # e.g. P_b, or Tc_c, or jit_HARPS
         else:
             # split only on first underscore (some instrument names may have underscores too)
-            base_param, suffix = free_param.split('_', 1)
+            base_param, suffix = free_param.split("_", 1)
 
             # Planetary parameters: suffix is a planet letter
             if suffix in self.planet_letters:
                 planet_letter = suffix
 
-                if base_param in ['secosw', 'sesinw']:
+                if base_param in ["secosw", "sesinw"]:
                     # Both secosw and sesinw map to e,w equivalents
-                    partner_param = 'sesinw' if base_param == 'secosw' else 'secosw'
+                    partner_param = "sesinw" if base_param == "secosw" else "secosw"
                     partner_key = f"{partner_param}_{planet_letter}"
                     if partner_key in self.free_params_names:
                         return [f"e_{planet_letter}", f"w_{planet_letter}"]
@@ -519,9 +528,9 @@ class Fitter:
                         # so there is no equivalent to return
                         return None
 
-                elif base_param in ['ecosw', 'esinw']:
+                elif base_param in ["ecosw", "esinw"]:
                     # Both ecosw and esinw map to e,w equivalents
-                    partner_param = 'esinw' if base_param == 'ecosw' else 'ecosw'
+                    partner_param = "esinw" if base_param == "ecosw" else "ecosw"
                     partner_key = f"{partner_param}_{planet_letter}"
                     if partner_key in self.free_params_names:
                         return [f"e_{planet_letter}", f"w_{planet_letter}"]
@@ -530,40 +539,46 @@ class Fitter:
                         # so there is no equivalent to return
                         return None
 
-                elif base_param == 'Tc':
+                elif base_param == "Tc":
                     # Tc can use Tp equivalent
                     return [f"Tp_{planet_letter}"]
 
-                elif base_param in ['P', 'K', 'e', 'w', 'Tp']:
+                elif base_param in ["P", "K", "e", "w", "Tp"]:
                     # These are default parameterisation parameters anyway
                     return None
 
                 else:
                     # Suffix is a valid planet letter, but base parameter is unrecognised, so raise an error
-                    raise ValueError(f"Free parameter {free_param} has known planet letter {planet_letter} "
-                                     f"but unrecognised base parameter {base_param}.")
+                    raise ValueError(
+                        f"Free parameter {free_param} has known planet letter {planet_letter} "
+                        f"but unrecognised base parameter {base_param}."
+                    )
 
             # Instrument parameters: suffix is an instrument name
             elif suffix in self.unique_instruments:
-
                 # The only instrument parameters are g and jit
-                if base_param in ['g', 'jit']:
+                if base_param in ["g", "jit"]:
                     # Per-instrument parameter (e.g., g_HARPS, jit_HIRES)
                     # These are the same in all parameterisations
                     return None
 
                 else:
-                    raise ValueError(f"Free parameter {free_param} has known instrument name {suffix} "
-                                     f"but unrecognised base parameter {base_param} (expected 'g' or 'jit' only)")
+                    raise ValueError(
+                        f"Free parameter {free_param} has known instrument name {suffix} "
+                        f"but unrecognised base parameter {base_param} (expected 'g' or 'jit' only)"
+                    )
 
             # Unknown: Suffix is present, but not a planet letter or instrument, so raise an error
             else:
-                raise ValueError(f"Free parameter {free_param} has unrecognised suffix {suffix}, "
-                                 f"expected one of planet letters {self.planet_letters} "
-                                 f"or instrument names {self.unique_instruments}.")
+                raise ValueError(
+                    f"Free parameter {free_param} has unrecognised suffix {suffix}, "
+                    f"expected one of planet letters {self.planet_letters} "
+                    f"or instrument names {self.unique_instruments}."
+                )
 
-
-    def _check_params_values_against_priors(self, validated_priors: dict[str, Callable[[float], float]], current_free_param_names: list[str]) -> None:
+    def _check_params_values_against_priors(
+        self, validated_priors: dict[str, Callable[[float], float]], current_free_param_names: list[str]
+    ) -> None:
         """Check parameter values against priors, including priors on the default parameterisation equivalents."""
         for prior_param_name, prior_function in validated_priors.items():
             if prior_param_name in current_free_param_names:
@@ -571,22 +586,26 @@ class Fitter:
                 param_value = self.params[prior_param_name].value
                 log_prior_probability = prior_function(param_value)
                 if not np.isfinite(log_prior_probability):
-                    raise ValueError(f"Initial value {param_value} of parameter {prior_param_name} "
-                                     f"is invalid for prior {prior_function}.")
+                    raise ValueError(
+                        f"Initial value {param_value} of parameter {prior_param_name} "
+                        f"is invalid for prior {prior_function}."
+                    )
             else:
                 # This prior is in default parameterisation - need to convert parameter value
                 # Get the current parameter value and convert to default
                 default_param_value = self._convert_single_param_to_default(prior_param_name)
                 log_prior_probability = prior_function(default_param_value)
                 if not np.isfinite(log_prior_probability):
-                    raise ValueError(f"Initial value {default_param_value} of parameter {prior_param_name} "
-                                     f"(in default parameterisation) is invalid for prior {prior_function}.")
+                    raise ValueError(
+                        f"Initial value {default_param_value} of parameter {prior_param_name} "
+                        f"(in default parameterisation) is invalid for prior {prior_function}."
+                    )
 
     def _convert_single_param_to_default(self, default_param_name: str) -> float:
         """Convert a single parameter from current to default parameterisation."""
         # Extract planet letter if this is a planetary parameter
-        if '_' in default_param_name:
-            base_param, planet_letter = default_param_name.rsplit('_', 1)
+        if "_" in default_param_name:
+            base_param, planet_letter = default_param_name.rsplit("_", 1)
             if planet_letter in self.planet_letters:
                 # Get all current parameters for this planet (we need all five parameters to do a conversion)
                 planet_params_dict = {}
@@ -595,7 +614,9 @@ class Fitter:
                     planet_params_dict[par_name] = self.params[param_key].value
 
                 # Convert all the planetary parameters to the default parameterisation
-                default_planet_params = self.parameterisation.convert_pars_to_default_parameterisation(planet_params_dict)
+                default_planet_params = self.parameterisation.convert_pars_to_default_parameterisation(
+                    planet_params_dict
+                )
 
                 # Return just the requested parameter in the default parameterisation
                 return default_planet_params[base_param]
@@ -736,7 +757,10 @@ class Fitter:
 
         if map_results.success is False:
             print(map_results)
-            warnings.warn("MAP did not succeed. Check the initial values of the parameters, and the prior functions.", stacklevel=2)
+            warnings.warn(
+                "MAP did not succeed. Check the initial values of the parameters, and the prior functions.",
+                stacklevel=2,
+            )
 
         # Print results as dictionary (to show param names too)
         map_results_dict = dict(zip(self.free_params_names, map_results.x, strict=True))
@@ -817,7 +841,9 @@ class Fitter:
         self._validate_priors(self.priors)
         return via_equivalents
 
-    def generate_initial_walker_positions_random(self, nwalkers: int, verbose: bool = False, max_attempts: int = 1000) -> np.ndarray:
+    def generate_initial_walker_positions_random(
+        self, nwalkers: int, verbose: bool = False, max_attempts: int = 1000
+    ) -> np.ndarray:
         """Generate random initial walker positions that satisfy priors and are astrophysically valid.
 
         Creates random starting positions for MCMC walkers by sampling from
@@ -981,8 +1007,10 @@ class Fitter:
                     continue
 
             if attempts >= max_attempts:
-                raise ValueError(f"Could not generate astrophysically valid walker {walker_idx} after {max_attempts} attempts. "
-                               f"Consider relaxing priors or checking parameter constraints.")
+                raise ValueError(
+                    f"Could not generate astrophysically valid walker {walker_idx} after {max_attempts} attempts. "
+                    f"Consider relaxing priors or checking parameter constraints."
+                )
 
             if verbose:
                 print(f"Walker {walker_idx} position: {walker_position} (valid after {attempts + 1} attempts)")
@@ -1001,7 +1029,7 @@ class Fitter:
         scale: float = 1e-4,
         relative: bool = True,
         verbose: bool = False,
-        max_attempts: int = 1000
+        max_attempts: int = 1000,
     ) -> np.ndarray:
         """Generate initial walker positions in a ball around a supplied centre point.
 
@@ -1062,8 +1090,7 @@ class Fitter:
 
         if len(centre) != len(self.free_params_names):
             raise ValueError(
-                f"Centre must have length {len(self.free_params_names)} "
-                f"(number of free parameters), got {len(centre)}"
+                f"Centre must have length {len(self.free_params_names)} (number of free parameters), got {len(centre)}"
             )
 
         if verbose:
@@ -1096,8 +1123,10 @@ class Fitter:
 
         if verbose and relative and np.any(centre == 0.0):
             zero_names = [self.free_params_names[i] for i in range(len(centre)) if centre[i] == 0.0]
-            print(f"Note: centre value is exactly 0.0 for {zero_names}; "
-                  f"using absolute perturbation (scale={scale}) for these parameters.")
+            print(
+                f"Note: centre value is exactly 0.0 for {zero_names}; "
+                f"using absolute perturbation (scale={scale}) for these parameters."
+            )
 
         for walker_idx in range(nwalkers):
             attempts = 0
@@ -1169,7 +1198,7 @@ class Fitter:
         scale: float = 1e-4,
         relative: bool = True,
         verbose: bool = False,
-        max_attempts: int = 1000
+        max_attempts: int = 1000,
     ) -> np.ndarray:
         """Generate initial walker positions around MAP estimate.
 
@@ -1226,10 +1255,19 @@ class Fitter:
             scale=scale,
             relative=relative,
             verbose=verbose,
-            max_attempts=max_attempts
+            max_attempts=max_attempts,
         )
 
-    def run_mcmc(self, initial_positions: np.ndarray, nwalkers: int, max_steps: int = 50000, progress: bool = True, check_convergence: bool = False, convergence_check_interval: int = 1000, convergence_check_start: int = 15000) -> None:
+    def run_mcmc(
+        self,
+        initial_positions: np.ndarray,
+        nwalkers: int,
+        max_steps: int = 50000,
+        progress: bool = True,
+        check_convergence: bool = False,
+        convergence_check_interval: int = 1000,
+        convergence_check_start: int = 15000,
+    ) -> None:
         """Run MCMC sampling from given initial walker positions.
 
         Parameters
@@ -1287,12 +1325,16 @@ class Fitter:
 
         # Enforce minimum number of walkers (though users ideally should have many more than this)
         if nwalkers < 2 * self.ndim:
-            raise ValueError(f"nwalkers must be at least 2 * ndim = {2 * self.ndim} ({self.ndim} free parameters), got {nwalkers}.")
+            raise ValueError(
+                f"nwalkers must be at least 2 * ndim = {2 * self.ndim} ({self.ndim} free parameters), got {nwalkers}."
+            )
         self.nwalkers = nwalkers
 
         # Validate walker positions shape
         if initial_positions.shape != (nwalkers, self.ndim):
-            raise ValueError(f"initial_positions must have shape ({nwalkers}, {self.ndim}), got {initial_positions.shape}")
+            raise ValueError(
+                f"initial_positions must have shape ({nwalkers}, {self.ndim}), got {initial_positions.shape}"
+            )
 
         # Validate every walker position for astrophysical validity and prior compliance
         # (we don't want to start any chains in invalid parameter space)
@@ -1317,7 +1359,9 @@ class Fitter:
         # is any quicker than passing parameter_names argument
 
         # Create sampler
-        sampler = emcee.EnsembleSampler(self.nwalkers, self.ndim, lp.log_probability, parameter_names=self.free_params_names)
+        sampler = emcee.EnsembleSampler(
+            self.nwalkers, self.ndim, lp.log_probability, parameter_names=self.free_params_names
+        )
 
         # Warn if convergence arguments provided but convergence checking disabled
         if not check_convergence:  # noqa: SIM102
@@ -1374,9 +1418,11 @@ class Fitter:
             logging.info("...MCMC done.")
         else:
             # Convergence checking - run up to max_steps, stopping early if converged
-            logging.info(f"Starting MCMC with convergence checks: maximum {max_steps} steps, "
-                         f"checking convergence every {convergence_check_interval} steps "
-                         f"starting at step {first_check_iteration}...")
+            logging.info(
+                f"Starting MCMC with convergence checks: maximum {max_steps} steps, "
+                f"checking convergence every {convergence_check_interval} steps "
+                f"starting at step {first_check_iteration}..."
+            )
 
             converged = False
             previous_tau = None
@@ -1414,7 +1460,9 @@ class Fitter:
         self.sampler = sampler
 
     @staticmethod
-    def _assess_convergence(step: int, tau: np.ndarray, previous_tau: np.ndarray | None, names: list[str]) -> tuple[bool, str]:
+    def _assess_convergence(
+        step: int, tau: np.ndarray, previous_tau: np.ndarray | None, names: list[str]
+    ) -> tuple[bool, str]:
         """Judge one convergence check and word its log line.
 
         Parameters
@@ -1435,8 +1483,10 @@ class Fitter:
         """
         # Check 1: is the chain long enough? Check if N > 50 * tau for every parameter
         chain_long_enough = np.all(step > 50 * tau)  # check that ALL parameters have chain length > 50 * tau
-        line = (f"Convergence check at step {step}: max tau {np.max(tau):.1f} ({names[np.argmax(tau)]}), "
-                f"needs < {step / 50:.1f} (N/50); ")
+        line = (
+            f"Convergence check at step {step}: max tau {np.max(tau):.1f} ({names[np.argmax(tau)]}), "
+            f"needs < {step / 50:.1f} (N/50); "
+        )
 
         # Check 2: is tau estimate stable? Tau should change by less than 1% since the previous check
         if previous_tau is None:
@@ -1458,7 +1508,9 @@ class Fitter:
         return converged, line
 
     @staticmethod
-    def _describe_non_convergence(max_steps: int, step: int, tau: np.ndarray, previous_tau: np.ndarray, names: list[str]) -> str:
+    def _describe_non_convergence(
+        max_steps: int, step: int, tau: np.ndarray, previous_tau: np.ndarray, names: list[str]
+    ) -> str:
         """Word the warning for a run that reached max_steps without converging.
 
         Parameters
@@ -1493,10 +1545,15 @@ class Fitter:
         if unstable:
             failures.append(f"tau not yet stable to 1% for {', '.join(unstable)}")
 
-        return (f"Reached max_steps={max_steps} without converging. At the last check (step {step}): "
-                + "; ".join(failures) + ".")
+        return (
+            f"Reached max_steps={max_steps} without converging. At the last check (step {step}): "
+            + "; ".join(failures)
+            + "."
+        )
 
-    def get_samples_np(self, discard_start: int = 0, discard_end: int = 0, thin: int = 1, flat: bool = False) -> np.ndarray:
+    def get_samples_np(
+        self, discard_start: int = 0, discard_end: int = 0, thin: int = 1, flat: bool = False
+    ) -> np.ndarray:
         """Return a contiguous numpy array of MCMC samples.
 
         Samples can be discarded from the start and/or the end of the array. You can
@@ -1551,8 +1608,10 @@ class Fitter:
 
         # Check the start and end points are valid
         if start_idx >= end_idx:
-            raise ValueError(f"Invalid parameters: start_idx ({start_idx}) >= end_idx ({end_idx}). "
-                            f"Try reducing discard_start ({discard_start}), discard_end ({discard_end}), or thin ({thin}).")
+            raise ValueError(
+                f"Invalid parameters: start_idx ({start_idx}) >= end_idx ({end_idx}). "
+                f"Try reducing discard_start ({discard_start}), discard_end ({discard_end}), or thin ({thin})."
+            )
 
         # Apply the slicing
         samples = full_samples[start_idx:end_idx:thin]
@@ -1634,7 +1693,9 @@ class Fitter:
         # Direct numpy slicing - much faster than pandas operations
         return {name: flat_samples[:, i] for i, name in enumerate(param_names)}
 
-    def get_sampler_lnprob(self, discard_start: int = 0, discard_end: int = 0, thin: int = 1, flat: bool = False) -> np.ndarray:
+    def get_sampler_lnprob(
+        self, discard_start: int = 0, discard_end: int = 0, thin: int = 1, flat: bool = False
+    ) -> np.ndarray:
         """Return the log probability at each step of the sampler.
 
         Parameters
@@ -1674,8 +1735,10 @@ class Fitter:
 
         # Check the start and end points are valid
         if start_idx >= end_idx:
-            raise ValueError(f"Invalid parameters: start_idx ({start_idx}) >= end_idx ({end_idx}). "
-                            f"Try reducing discard_start ({discard_start}), discard_end ({discard_end}), or thin ({thin}).")
+            raise ValueError(
+                f"Invalid parameters: start_idx ({start_idx}) >= end_idx ({end_idx}). "
+                f"Try reducing discard_start ({discard_start}), discard_end ({discard_end}), or thin ({thin})."
+            )
 
         # Apply the slicing
         lnprob = full_lnprob[start_idx:end_idx:thin]
@@ -1850,9 +1913,9 @@ class Fitter:
         # Calculate per-instrument jitter for each observation
         velerr_jitter_squared = np.zeros_like(self.velerr)
         for inst in self.unique_instruments:
-            mask = (self.instrument == inst)
+            mask = self.instrument == inst
             jit = params_dict[f"jit_{inst}"]
-            velerr_jitter_squared[mask] = self.velerr[mask]**2 + jit**2
+            velerr_jitter_squared[mask] = self.velerr[mask] ** 2 + jit**2
         penalty_term = np.sum(np.log(2 * np.pi * velerr_jitter_squared))
         chi2 = -2 * log_like - penalty_term
 
@@ -1909,7 +1972,9 @@ class Fitter:
         log_like = self.calculate_log_likelihood(params_dict)
         return self.ndim * np.log(len(self.time)) - 2 * log_like
 
-    def get_sample_with_best_lnprob(self, discard_start: int = 0, discard_end: int = 0, thin: int = 1) -> dict[str, float]:
+    def get_sample_with_best_lnprob(
+        self, discard_start: int = 0, discard_end: int = 0, thin: int = 1
+    ) -> dict[str, float]:
         """Get free parameter values from the MCMC sample with the highest log probability.
 
         Parameters
@@ -1941,8 +2006,10 @@ class Fitter:
         best_idx = np.argmax(lnprob)
         best_lnprob = lnprob[best_idx]
 
-        print(f"Best sample found with log probability {best_lnprob:.6f} at index {best_idx} of samples "
-              f"(with discard_start={discard_start}, discard_end={discard_end}, thin={thin})")
+        print(
+            f"Best sample found with log probability {best_lnprob:.6f} at index {best_idx} of samples "
+            f"(with discard_start={discard_start}, discard_end={discard_end}, thin={thin})"
+        )
 
         # Get parameter values at that index
         best_values = samples[best_idx]
@@ -2041,7 +2108,7 @@ class Fitter:
         ylabel: str | None = r"Autocorrelation time $\tau$",
         save: bool = False,
         fname: str = "autocorr_plot.png",
-        dpi: int = 100
+        dpi: int = 100,
     ) -> None:
         r"""Plot the autocorrelation time estimates against step number.
 
@@ -2099,8 +2166,7 @@ class Fitter:
             fig.suptitle(title)
 
         # Plot convergence threshold (N/50)
-        ax.plot([0, max_iteration], [0, max_iteration / 50], "--k", linewidth=2,
-                label="N/50")
+        ax.plot([0, max_iteration], [0, max_iteration / 50], "--k", linewidth=2, label="N/50")
 
         if plot_mean:
             # Plot mean tau
@@ -2134,7 +2200,7 @@ class Fitter:
             ax.set_ylabel(ylabel)
 
         if show_legend:
-            ax.legend(loc='upper left')
+            ax.legend(loc="upper left")
 
         ax.grid(True, alpha=0.3)
 
@@ -2143,7 +2209,18 @@ class Fitter:
             print(f"Saved {fname}")
         plt.show()
 
-    def plot_chains(self, discard_start: int = 0, discard_end: int = 0, thin: int = 1, truths: list[float | None] | None = None, title: str | None = "Chains plot", xlabel: str | None = "Step number", save: bool = False, fname: str = "chains_plot.png", dpi: int = 100) -> None:
+    def plot_chains(
+        self,
+        discard_start: int = 0,
+        discard_end: int = 0,
+        thin: int = 1,
+        truths: list[float | None] | None = None,
+        title: str | None = "Chains plot",
+        xlabel: str | None = "Step number",
+        save: bool = False,
+        fname: str = "chains_plot.png",
+        dpi: int = 100,
+    ) -> None:
         """Plot MCMC chains for all free parameters.
 
         Displays the evolution of each free parameter across MCMC steps for all walkers.
@@ -2182,8 +2259,9 @@ class Fitter:
 
         # Scale figure height to maintain consistent subplot size
         subplot_height_inches = 1.25
-        fig, axes = plt.subplots(self.ndim, figsize=(10, self.ndim * subplot_height_inches),
-                                sharex=True, constrained_layout=True)
+        fig, axes = plt.subplots(
+            self.ndim, figsize=(10, self.ndim * subplot_height_inches), sharex=True, constrained_layout=True
+        )
         if title:
             fig.suptitle(title)
 
@@ -2212,7 +2290,18 @@ class Fitter:
             print(f"Saved {fname}")
         plt.show()
 
-    def plot_lnprob(self, discard_start: int = 0, discard_end: int = 0, thin: int = 1, title: str | None = "Log Probability Traces", xlabel: str | None = "Step number", ylabel: str | None = "Log probability", save: bool = False, fname: str = "lnprob_plot.png", dpi: int = 100) -> None:
+    def plot_lnprob(
+        self,
+        discard_start: int = 0,
+        discard_end: int = 0,
+        thin: int = 1,
+        title: str | None = "Log Probability Traces",
+        xlabel: str | None = "Step number",
+        ylabel: str | None = "Log probability",
+        save: bool = False,
+        fname: str = "lnprob_plot.png",
+        dpi: int = 100,
+    ) -> None:
         """Plot log probability traces for all walkers.
 
         Useful for diagnosing MCMC convergence and identifying problematic
@@ -2269,7 +2358,18 @@ class Fitter:
             print(f"Saved {fname}")
         plt.show()
 
-    def plot_corner(self, discard_start: int = 0, discard_end: int = 0, thin: int = 1, plot_datapoints: bool = False, truths: list[float] | None = None, title: str | None = "Corner plots", save: bool = False, fname: str = "corner_plot.png", dpi: int = 100) -> None:
+    def plot_corner(
+        self,
+        discard_start: int = 0,
+        discard_end: int = 0,
+        thin: int = 1,
+        plot_datapoints: bool = False,
+        truths: list[float] | None = None,
+        title: str | None = "Corner plots",
+        save: bool = False,
+        fname: str = "corner_plot.png",
+        dpi: int = 100,
+    ) -> None:
         """Create a corner plot of MCMC samples.
 
         Parameters
@@ -2304,8 +2404,11 @@ class Fitter:
         flat_samples = self.get_samples_np(discard_start=discard_start, discard_end=discard_end, thin=thin, flat=True)
         param_labels = [param_key_to_latex(n) for n in self.free_params_names]
         fig = corner.corner(
-            flat_samples, labels=param_labels, show_titles=True,
-            plot_datapoints=plot_datapoints, quantiles=[0.1585, 0.5, 0.8415],
+            flat_samples,
+            labels=param_labels,
+            show_titles=True,
+            plot_datapoints=plot_datapoints,
+            quantiles=[0.1585, 0.5, 0.8415],
             truths=truths,
         )
         if title:
@@ -2315,7 +2418,22 @@ class Fitter:
             print(f"Saved {fname}")
         plt.show()
 
-    def _plot_rv(self, params: dict[str, float], title: str = "RV Model", ylabel_main: str | None = "Radial velocity [m s$^{-1}$]", xlabel: str | None = "Time [days]", ylabel_residuals: str | None = "Residuals [m s$^{-1}$]", xlim: tuple | None = None, ylim: tuple | None = None, res_xlim: tuple | None = None, res_ylim: tuple | None = None, n_smooth: int = 1000, save: bool = False, fname: str = "rv_plot.png", dpi: int = 100) -> None:
+    def _plot_rv(
+        self,
+        params: dict[str, float],
+        title: str = "RV Model",
+        ylabel_main: str | None = "Radial velocity [m s$^{-1}$]",
+        xlabel: str | None = "Time [days]",
+        ylabel_residuals: str | None = "Residuals [m s$^{-1}$]",
+        xlim: tuple | None = None,
+        ylim: tuple | None = None,
+        res_xlim: tuple | None = None,
+        res_ylim: tuple | None = None,
+        n_smooth: int = 1000,
+        save: bool = False,
+        fname: str = "rv_plot.png",
+        dpi: int = 100,
+    ) -> None:
         """Plot the RV model with the given parameters.
 
         Shared helper for plot_MAP_rv, plot_custom_rv and plot_best_sample_rv.
@@ -2387,37 +2505,53 @@ class Fitter:
         # Subtract per-instrument gamma offsets from data (so we compare gamma-corrected data to physical model)
         vel_corrected = self.vel.copy()
         for inst in self.unique_instruments:
-            mask = (self.instrument == inst)
+            mask = self.instrument == inst
             vel_corrected[mask] -= params[f"g_{inst}"]
 
         # Calculate per-instrument jitter for error bars
         velerr_with_jit = np.zeros_like(self.velerr)
         for inst in self.unique_instruments:
-            mask = (self.instrument == inst)
+            mask = self.instrument == inst
             jit = params[f"jit_{inst}"]
-            velerr_with_jit[mask] = np.sqrt(self.velerr[mask]**2 + jit**2)
+            velerr_with_jit[mask] = np.sqrt(self.velerr[mask] ** 2 + jit**2)
 
         # Calculate residuals (gamma-corrected data minus model)
         residuals = vel_corrected - rv_total_obs
 
         # Create figure with subplots
-        fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(15, 5),
-                                      gridspec_kw={'height_ratios': [3, 1], 'hspace': 0})
+        fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(15, 5), gridspec_kw={"height_ratios": [3, 1], "hspace": 0})
         fig.align_ylabels([ax1, ax2])
 
         # Main RV plot - plot data by instrument with different colours
-        colors = plt.rcParams['axes.prop_cycle'].by_key()['color']
+        colors = plt.rcParams["axes.prop_cycle"].by_key()["color"]
         inst_colors = {inst: colors[i % len(colors)] for i, inst in enumerate(self.unique_instruments)}
 
         for inst in self.unique_instruments:
-            mask = (self.instrument == inst)
-            ax1.errorbar(self.time[mask], vel_corrected[mask], yerr=self.velerr[mask],
-                        marker=".", markerfacecolor="white", color=inst_colors[inst], ecolor=inst_colors[inst],
-                        linestyle="None", markersize=8, zorder=4, label=inst)
+            mask = self.instrument == inst
+            ax1.errorbar(
+                self.time[mask],
+                vel_corrected[mask],
+                yerr=self.velerr[mask],
+                marker=".",
+                markerfacecolor="white",
+                color=inst_colors[inst],
+                ecolor=inst_colors[inst],
+                linestyle="None",
+                markersize=8,
+                zorder=4,
+                label=inst,
+            )
             # Jitter extension (faded, no label)
-            ax1.errorbar(self.time[mask], vel_corrected[mask], yerr=velerr_with_jit[mask],
-                        marker="None", ecolor=inst_colors[inst], linestyle="None",
-                        alpha=0.5, zorder=3)
+            ax1.errorbar(
+                self.time[mask],
+                vel_corrected[mask],
+                yerr=velerr_with_jit[mask],
+                marker="None",
+                ecolor=inst_colors[inst],
+                linestyle="None",
+                alpha=0.5,
+                zorder=3,
+            )
 
         ax1.plot(tsmooth, rv_total_smooth, label="Model", color="black", zorder=2)
         ax1.set_xlim(xlim if xlim is not None else (tsmooth[0], tsmooth[-1]))
@@ -2429,23 +2563,39 @@ class Fitter:
             ax1.set_title(title)
         ax1.legend(loc="upper right")
         # Remove x-axis labels from top plot
-        ax1.tick_params(axis='x', labelbottom=False, bottom=True, top=False, direction='in')
-        ax1.tick_params(axis='y', direction='in')
+        ax1.tick_params(axis="x", labelbottom=False, bottom=True, top=False, direction="in")
+        ax1.tick_params(axis="y", direction="in")
 
         # Set y-axis ticks automatically based on data range
         ax1.yaxis.set_major_locator(AutoLocator())
         ax1.yaxis.set_minor_locator(AutoMinorLocator())
-        ax1.tick_params(axis='y', which='minor', direction='in', length=3)
+        ax1.tick_params(axis="y", which="minor", direction="in", length=3)
 
         # Residuals plot
         for inst in self.unique_instruments:
-            mask = (self.instrument == inst)
-            ax2.errorbar(self.time[mask], residuals[mask], yerr=self.velerr[mask],
-                        marker=".", markerfacecolor="white", color=inst_colors[inst], ecolor=inst_colors[inst],
-                        linestyle="None", markersize=8, zorder=4)
-            ax2.errorbar(self.time[mask], residuals[mask], yerr=velerr_with_jit[mask],
-                        marker="None", ecolor=inst_colors[inst], linestyle="None",
-                        alpha=0.5, zorder=3)
+            mask = self.instrument == inst
+            ax2.errorbar(
+                self.time[mask],
+                residuals[mask],
+                yerr=self.velerr[mask],
+                marker=".",
+                markerfacecolor="white",
+                color=inst_colors[inst],
+                ecolor=inst_colors[inst],
+                linestyle="None",
+                markersize=8,
+                zorder=4,
+            )
+            ax2.errorbar(
+                self.time[mask],
+                residuals[mask],
+                yerr=velerr_with_jit[mask],
+                marker="None",
+                ecolor=inst_colors[inst],
+                linestyle="None",
+                alpha=0.5,
+                zorder=3,
+            )
         ax2.axhline(0, color="k", linestyle="--", zorder=2)
         ax2.set_xlim(res_xlim if res_xlim is not None else (xlim if xlim is not None else (tsmooth[0], tsmooth[-1])))
 
@@ -2460,21 +2610,35 @@ class Fitter:
             ax2.set_xlabel(xlabel)
         if ylabel_residuals:
             ax2.set_ylabel(ylabel_residuals)
-        ax2.tick_params(axis='x', direction='in')
-        ax2.tick_params(axis='y', direction='in')
-        ax2.tick_params(axis='x', top=True, labeltop=False)  # Add ticks on shared border
+        ax2.tick_params(axis="x", direction="in")
+        ax2.tick_params(axis="y", direction="in")
+        ax2.tick_params(axis="x", top=True, labeltop=False)  # Add ticks on shared border
 
         # Set y-axis ticks automatically based on residuals range
         ax2.yaxis.set_major_locator(AutoLocator())
         ax2.yaxis.set_minor_locator(AutoMinorLocator())
-        ax2.tick_params(axis='y', which='minor', direction='in', length=3)
+        ax2.tick_params(axis="y", which="minor", direction="in", length=3)
 
         if save:
             plt.savefig(fname=fname, dpi=dpi)
             print(f"Saved {fname}")
         plt.show()
 
-    def _plot_phase(self, planet_letter: str, params: dict[str, float], title: str | None = None, ylabel_main: str | None = "Radial velocity [m s$^{-1}$]", xlabel: str | None = "Orbital phase", ylabel_residuals: str | None = "Residuals [m s$^{-1}$]", ylim: tuple | None = None, res_ylim: tuple | None = None, save: bool = False, fname: str = "phase_plot.png", dpi: int = 100, n_smooth: int = 1000) -> None:
+    def _plot_phase(
+        self,
+        planet_letter: str,
+        params: dict[str, float],
+        title: str | None = None,
+        ylabel_main: str | None = "Radial velocity [m s$^{-1}$]",
+        xlabel: str | None = "Orbital phase",
+        ylabel_residuals: str | None = "Residuals [m s$^{-1}$]",
+        ylim: tuple | None = None,
+        res_ylim: tuple | None = None,
+        save: bool = False,
+        fname: str = "phase_plot.png",
+        dpi: int = 100,
+        n_smooth: int = 1000,
+    ) -> None:
         """Plot the phase-folded RV model for a single planet with the given parameters.
 
         Shared helper for plot_MAP_phase, plot_custom_phase and plot_best_sample_phase.
@@ -2507,9 +2671,9 @@ class Fitter:
         # Calculate per-instrument jitter for error bars
         velerr_with_jit = np.zeros_like(self.velerr)
         for inst in self.unique_instruments:
-            mask = (self.instrument == inst)
+            mask = self.instrument == inst
             jit = params[f"jit_{inst}"]
-            velerr_with_jit[mask] = np.sqrt(self.velerr[mask]**2 + jit**2)
+            velerr_with_jit[mask] = np.sqrt(self.velerr[mask] ** 2 + jit**2)
 
         # Get period and time of conjunction for this planet
         P = params[f"P_{planet_letter}"]
@@ -2526,7 +2690,9 @@ class Fitter:
             # Fall back to default parameterisation conversion
             planet_params = {par: params[f"{par}_{planet_letter}"] for par in self.parameterisation.pars}
             default_params = self.parameterisation.convert_pars_to_default_parameterisation(planet_params)
-            Tc = self.parameterisation.convert_tp_to_tc(default_params["Tp"], P, default_params["e"], default_params["w"])
+            Tc = self.parameterisation.convert_tp_to_tc(
+                default_params["Tp"], P, default_params["e"], default_params["w"]
+            )
 
         # Smooth model curve spanning exactly one orbital period centred on Tc,
         # so the phase-folded curve fills the full [-0.5, 0.5] range regardless
@@ -2559,7 +2725,7 @@ class Fitter:
 
         # Add per-instrument gamma offsets
         for inst in self.unique_instruments:
-            mask = (self.instrument == inst)
+            mask = self.instrument == inst
             other_rv[mask] += params[f"g_{inst}"]
 
         # Calculate data with other components subtracted
@@ -2576,23 +2742,40 @@ class Fitter:
         residuals_sorted = residuals[inds]
 
         # Create figure with subplots (main plot + residuals)
-        fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(8, 5),
-                                      gridspec_kw={'height_ratios': [3, 1], 'hspace': 0})
+        fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(8, 5), gridspec_kw={"height_ratios": [3, 1], "hspace": 0})
         fig.align_ylabels([ax1, ax2])
 
         # Set up per-instrument colours
-        colors = plt.rcParams['axes.prop_cycle'].by_key()['color']
+        colors = plt.rcParams["axes.prop_cycle"].by_key()["color"]
         inst_colors = {inst: colors[i % len(colors)] for i, inst in enumerate(self.unique_instruments)}
 
         # Main phase plot - plot each instrument separately
         for inst in self.unique_instruments:
-            mask = (instrument_sorted == inst)
-            ax1.errorbar(t_fold_sorted[mask], data_minus_others_sorted[mask], yerr=verr_sorted[mask],
-                        marker=".", markerfacecolor="white", linestyle="None", color=inst_colors[inst], ecolor=inst_colors[inst],
-                        markersize=8, zorder=4, label=inst)
+            mask = instrument_sorted == inst
+            ax1.errorbar(
+                t_fold_sorted[mask],
+                data_minus_others_sorted[mask],
+                yerr=verr_sorted[mask],
+                marker=".",
+                markerfacecolor="white",
+                linestyle="None",
+                color=inst_colors[inst],
+                ecolor=inst_colors[inst],
+                markersize=8,
+                zorder=4,
+                label=inst,
+            )
             # Jitter extension (faded, no label)
-            ax1.errorbar(t_fold_sorted[mask], data_minus_others_sorted[mask], yerr=velerr_with_jit_sorted[mask],
-                        marker="None", linestyle="None", ecolor=inst_colors[inst], alpha=0.5, zorder=3)
+            ax1.errorbar(
+                t_fold_sorted[mask],
+                data_minus_others_sorted[mask],
+                yerr=velerr_with_jit_sorted[mask],
+                marker="None",
+                linestyle="None",
+                ecolor=inst_colors[inst],
+                alpha=0.5,
+                zorder=3,
+            )
 
         # Plot phase-folded model for this planet
         ax1.plot(tsmooth_fold_sorted, planet_rv_sorted, label="Planet Model", color="black", zorder=2)
@@ -2604,30 +2787,48 @@ class Fitter:
         if title:
             ax1.set_title(title)
         # Remove x-axis labels from top plot
-        ax1.tick_params(axis='x', labelbottom=False, bottom=True, top=False, direction='in')
-        ax1.tick_params(axis='y', direction='in')
+        ax1.tick_params(axis="x", labelbottom=False, bottom=True, top=False, direction="in")
+        ax1.tick_params(axis="y", direction="in")
 
         # Set y-axis ticks automatically based on phase data range
         ax1.yaxis.set_major_locator(AutoLocator())
         ax1.yaxis.set_minor_locator(AutoMinorLocator())
-        ax1.tick_params(axis='y', which='minor', direction='in', length=3)
+        ax1.tick_params(axis="y", which="minor", direction="in", length=3)
 
         # Annotate with planet info
         K_value = params[f"K_{planet_letter}"]
         P_label = param_key_to_latex(f"P_{planet_letter}")
         K_label = param_key_to_latex(f"K_{planet_letter}")
         s = f"Planet {planet_letter}\n{P_label}={P:.2f} d\n{K_label}={K_value:.2f} m/s"
-        ax1.annotate(s, xy=(0, 1), xycoords="axes fraction",
-                    xytext=(+0.5, -0.5), textcoords="offset fontsize", va="top")
+        ax1.annotate(
+            s, xy=(0, 1), xycoords="axes fraction", xytext=(+0.5, -0.5), textcoords="offset fontsize", va="top"
+        )
 
         # Residuals plot (phase-folded) - plot each instrument separately
         for inst in self.unique_instruments:
-            mask = (instrument_sorted == inst)
-            ax2.errorbar(t_fold_sorted[mask], residuals_sorted[mask], yerr=verr_sorted[mask],
-                        marker=".", markerfacecolor="white", linestyle="None", color=inst_colors[inst], ecolor=inst_colors[inst],
-                        markersize=8, zorder=4)
-            ax2.errorbar(t_fold_sorted[mask], residuals_sorted[mask], yerr=velerr_with_jit_sorted[mask],
-                        marker="None", linestyle="None", ecolor=inst_colors[inst], alpha=0.5, zorder=3)
+            mask = instrument_sorted == inst
+            ax2.errorbar(
+                t_fold_sorted[mask],
+                residuals_sorted[mask],
+                yerr=verr_sorted[mask],
+                marker=".",
+                markerfacecolor="white",
+                linestyle="None",
+                color=inst_colors[inst],
+                ecolor=inst_colors[inst],
+                markersize=8,
+                zorder=4,
+            )
+            ax2.errorbar(
+                t_fold_sorted[mask],
+                residuals_sorted[mask],
+                yerr=velerr_with_jit_sorted[mask],
+                marker="None",
+                linestyle="None",
+                ecolor=inst_colors[inst],
+                alpha=0.5,
+                zorder=3,
+            )
         ax2.axhline(0, color="k", linestyle="--", zorder=2)
         ax2.set_xlim(-0.5, 0.5)
         ax2.xaxis.set_major_locator(MultipleLocator(0.25))  # Set x-ticks every 0.25
@@ -2644,21 +2845,39 @@ class Fitter:
             ax2.set_xlabel(xlabel)
         if ylabel_residuals:
             ax2.set_ylabel(ylabel_residuals)
-        ax2.tick_params(axis='x', direction='in')
-        ax2.tick_params(axis='y', direction='in')
-        ax2.tick_params(axis='x', top=True, labeltop=False)  # Add ticks on shared border
+        ax2.tick_params(axis="x", direction="in")
+        ax2.tick_params(axis="y", direction="in")
+        ax2.tick_params(axis="x", top=True, labeltop=False)  # Add ticks on shared border
 
         # Set y-axis ticks automatically based on residuals range
         ax2.yaxis.set_major_locator(AutoLocator())
         ax2.yaxis.set_minor_locator(AutoMinorLocator())
-        ax2.tick_params(axis='y', which='minor', direction='in', length=3)
+        ax2.tick_params(axis="y", which="minor", direction="in", length=3)
 
         if save:
             plt.savefig(fname=fname, dpi=dpi)
             print(f"Saved {fname}")
         plt.show()
 
-    def plot_posterior_rv(self, discard_start: int = 0, discard_end: int = 0, thin: int = 1, show_CI: bool = True, n_smooth: int = 1000, title: str | None = "Posterior RV", ylabel_main: str | None = "Radial velocity [m s$^{-1}$]", xlabel: str | None = "Time [days]", ylabel_residuals: str | None = "Residuals [m s$^{-1}$]", xlim: tuple | None = None, ylim: tuple | None = None, res_xlim: tuple | None = None, res_ylim: tuple | None = None, save: bool = False, fname: str = "posterior_rv.png", dpi: int = 100) -> None:
+    def plot_posterior_rv(
+        self,
+        discard_start: int = 0,
+        discard_end: int = 0,
+        thin: int = 1,
+        show_CI: bool = True,
+        n_smooth: int = 1000,
+        title: str | None = "Posterior RV",
+        ylabel_main: str | None = "Radial velocity [m s$^{-1}$]",
+        xlabel: str | None = "Time [days]",
+        ylabel_residuals: str | None = "Residuals [m s$^{-1}$]",
+        xlim: tuple | None = None,
+        ylim: tuple | None = None,
+        res_xlim: tuple | None = None,
+        res_ylim: tuple | None = None,
+        save: bool = False,
+        fname: str = "posterior_rv.png",
+        dpi: int = 100,
+    ) -> None:
         """Plot the posterior RV model with uncertainty bands from MCMC samples.
 
         Calculates RV model predictions for each MCMC sample, then plots the median
@@ -2714,8 +2933,12 @@ class Fitter:
         tsmooth = np.linspace(_tmin - 0.01 * _trange, _tmax + 0.01 * _trange, n_smooth)
 
         # Calculate posterior RV predictions (planets + trend, no gamma)
-        rv_all_planets_trend_matrix_smooth = self.calculate_rv_total_from_samples(times=tsmooth, discard_start=discard_start, discard_end=discard_end, thin=thin)
-        rv_all_planets_trend_matrix_obs = self.calculate_rv_total_from_samples(times=self.time, discard_start=discard_start, discard_end=discard_end, thin=thin)
+        rv_all_planets_trend_matrix_smooth = self.calculate_rv_total_from_samples(
+            times=tsmooth, discard_start=discard_start, discard_end=discard_end, thin=thin
+        )
+        rv_all_planets_trend_matrix_obs = self.calculate_rv_total_from_samples(
+            times=self.time, discard_start=discard_start, discard_end=discard_end, thin=thin
+        )
 
         # Calculate percentiles
         rv_percentiles_smooth = np.percentile(rv_all_planets_trend_matrix_smooth, [15.85, 50, 84.15], axis=0)
@@ -2727,7 +2950,7 @@ class Fitter:
         # Subtract per-instrument gamma offsets from data (compare gamma-corrected data to physical model)
         vel_corrected = self.vel.copy()
         for inst in self.unique_instruments:
-            mask = (self.instrument == inst)
+            mask = self.instrument == inst
             g_key = f"g_{inst}"
             if g_key in samples_dict:
                 g_median = np.median(samples_dict[g_key])
@@ -2741,36 +2964,62 @@ class Fitter:
         # Calculate per-instrument jitter for error bars
         velerr_with_jit = np.zeros_like(self.velerr)
         for inst in self.unique_instruments:
-            mask = (self.instrument == inst)
+            mask = self.instrument == inst
             jit_key = f"jit_{inst}"
             if jit_key in samples_dict:
                 jit_median = np.median(samples_dict[jit_key])
             else:
                 jit_median = self.fixed_params_values_dict[jit_key]
-            velerr_with_jit[mask] = np.sqrt(self.velerr[mask]**2 + jit_median**2)
+            velerr_with_jit[mask] = np.sqrt(self.velerr[mask] ** 2 + jit_median**2)
 
         # Create figure with subplots
-        fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(15, 5), gridspec_kw={'height_ratios': [3, 1], 'hspace': 0})
+        fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(15, 5), gridspec_kw={"height_ratios": [3, 1], "hspace": 0})
         fig.align_ylabels([ax1, ax2])
 
         # Main RV plot - plot data by instrument with different colours
-        colors = plt.rcParams['axes.prop_cycle'].by_key()['color']
+        colors = plt.rcParams["axes.prop_cycle"].by_key()["color"]
         inst_colors = {inst: colors[i % len(colors)] for i, inst in enumerate(self.unique_instruments)}
 
         for inst in self.unique_instruments:
-            mask = (self.instrument == inst)
-            ax1.errorbar(self.time[mask], vel_corrected[mask], yerr=self.velerr[mask],
-                        marker=".", markerfacecolor="white", color=inst_colors[inst], ecolor=inst_colors[inst],
-                        linestyle="None", markersize=8, zorder=4, label=inst)
+            mask = self.instrument == inst
+            ax1.errorbar(
+                self.time[mask],
+                vel_corrected[mask],
+                yerr=self.velerr[mask],
+                marker=".",
+                markerfacecolor="white",
+                color=inst_colors[inst],
+                ecolor=inst_colors[inst],
+                linestyle="None",
+                markersize=8,
+                zorder=4,
+                label=inst,
+            )
             # Jitter extension (faded, no label)
-            ax1.errorbar(self.time[mask], vel_corrected[mask], yerr=velerr_with_jit[mask],
-                        marker="None", ecolor=inst_colors[inst], linestyle="None",
-                        alpha=0.5, zorder=3)
+            ax1.errorbar(
+                self.time[mask],
+                vel_corrected[mask],
+                yerr=velerr_with_jit[mask],
+                marker="None",
+                ecolor=inst_colors[inst],
+                linestyle="None",
+                alpha=0.5,
+                zorder=3,
+            )
 
         # Plot median model and uncertainty
         ax1.plot(tsmooth, rv_percentiles_smooth[1], label="Model", color="black", zorder=2)
         if show_CI:
-            ax1.fill_between(tsmooth, rv_percentiles_smooth[0], rv_percentiles_smooth[2], color="tab:gray", alpha=0.3, edgecolor="none", label="68.3% CI", zorder=1)
+            ax1.fill_between(
+                tsmooth,
+                rv_percentiles_smooth[0],
+                rv_percentiles_smooth[2],
+                color="tab:gray",
+                alpha=0.3,
+                edgecolor="none",
+                label="68.3% CI",
+                zorder=1,
+            )
 
         ax1.set_xlim(xlim if xlim is not None else (tsmooth[0], tsmooth[-1]))
         if ylabel_main:
@@ -2778,23 +3027,39 @@ class Fitter:
         if title:
             ax1.set_title(title)
         ax1.legend(loc="upper right")
-        ax1.tick_params(axis='x', labelbottom=False, bottom=True, top=False, direction='in')
-        ax1.tick_params(axis='y', direction='in')
+        ax1.tick_params(axis="x", labelbottom=False, bottom=True, top=False, direction="in")
+        ax1.tick_params(axis="y", direction="in")
 
         # Set y-axis ticks automatically based on data range
         ax1.yaxis.set_major_locator(AutoLocator())
         ax1.yaxis.set_minor_locator(AutoMinorLocator())
-        ax1.tick_params(axis='y', which='minor', direction='in', length=3)
+        ax1.tick_params(axis="y", which="minor", direction="in", length=3)
 
         # Residuals plot
         for inst in self.unique_instruments:
-            mask = (self.instrument == inst)
-            ax2.errorbar(self.time[mask], residuals[mask], yerr=self.velerr[mask],
-                        marker=".", markerfacecolor="white", color=inst_colors[inst], ecolor=inst_colors[inst],
-                        linestyle="None", markersize=8, zorder=4)
-            ax2.errorbar(self.time[mask], residuals[mask], yerr=velerr_with_jit[mask],
-                        marker="None", ecolor=inst_colors[inst], linestyle="None",
-                        alpha=0.5, zorder=3)
+            mask = self.instrument == inst
+            ax2.errorbar(
+                self.time[mask],
+                residuals[mask],
+                yerr=self.velerr[mask],
+                marker=".",
+                markerfacecolor="white",
+                color=inst_colors[inst],
+                ecolor=inst_colors[inst],
+                linestyle="None",
+                markersize=8,
+                zorder=4,
+            )
+            ax2.errorbar(
+                self.time[mask],
+                residuals[mask],
+                yerr=velerr_with_jit[mask],
+                marker="None",
+                ecolor=inst_colors[inst],
+                linestyle="None",
+                alpha=0.5,
+                zorder=3,
+            )
         ax2.axhline(0, color="k", linestyle="--", zorder=2)
         ax2.set_xlim(res_xlim if res_xlim is not None else (xlim if xlim is not None else (tsmooth[0], tsmooth[-1])))
 
@@ -2810,21 +3075,39 @@ class Fitter:
             ax2.set_xlabel(xlabel)
         if ylabel_residuals:
             ax2.set_ylabel(ylabel_residuals)
-        ax2.tick_params(axis='x', direction='in')
-        ax2.tick_params(axis='y', direction='in')
-        ax2.tick_params(axis='x', top=True, labeltop=False)
+        ax2.tick_params(axis="x", direction="in")
+        ax2.tick_params(axis="y", direction="in")
+        ax2.tick_params(axis="x", top=True, labeltop=False)
 
         # Set y-axis ticks automatically based on residuals range
         ax2.yaxis.set_major_locator(AutoLocator())
         ax2.yaxis.set_minor_locator(AutoMinorLocator())
-        ax2.tick_params(axis='y', which='minor', direction='in', length=3)
+        ax2.tick_params(axis="y", which="minor", direction="in", length=3)
 
         if save:
             plt.savefig(fname=fname, dpi=dpi)
             print(f"Saved {fname}")
         plt.show()
 
-    def plot_posterior_phase(self, planet_letter: str, discard_start: int = 0, discard_end: int = 0, thin: int = 1, show_CI: bool = True, freeze_params: dict[str, float | None] | None = None, n_smooth: int = 1000, title: str | None = "Posterior Phase Plot - Planet {planet_letter}", ylabel_main: str | None = "Radial velocity [m s$^{-1}$]", xlabel: str | None = "Orbital phase", ylabel_residuals: str | None = "Residuals [m s$^{-1}$]", ylim: tuple | None = None, res_ylim: tuple | None = None, save: bool = False, fname: str = "posterior_phase.png", dpi: int = 100) -> None:
+    def plot_posterior_phase(
+        self,
+        planet_letter: str,
+        discard_start: int = 0,
+        discard_end: int = 0,
+        thin: int = 1,
+        show_CI: bool = True,
+        freeze_params: dict[str, float | None] | None = None,
+        n_smooth: int = 1000,
+        title: str | None = "Posterior Phase Plot - Planet {planet_letter}",
+        ylabel_main: str | None = "Radial velocity [m s$^{-1}$]",
+        xlabel: str | None = "Orbital phase",
+        ylabel_residuals: str | None = "Residuals [m s$^{-1}$]",
+        ylim: tuple | None = None,
+        res_ylim: tuple | None = None,
+        save: bool = False,
+        fname: str = "posterior_phase.png",
+        dpi: int = 100,
+    ) -> None:
         """Plot phase-folded RV model with uncertainty bands from MCMC samples.
 
         Shows the phase-folded planetary signal with uncertainty bands calculated
@@ -2895,7 +3178,9 @@ class Fitter:
 
         # Resolve any frozen parameter values (None -> posterior median) up front,
         # so the fold reference and the per-sample RV calls stay consistent.
-        resolved_freeze = self._resolve_freeze_params(freeze_params, discard_start=discard_start, discard_end=discard_end, thin=thin, planet_letter=planet_letter)
+        resolved_freeze = self._resolve_freeze_params(
+            freeze_params, discard_start=discard_start, discard_end=discard_end, thin=thin, planet_letter=planet_letter
+        )
 
         # Get period (handle both free and fixed cases)
         samples_dict = self.get_samples_dict(discard_start=discard_start, discard_end=discard_end, thin=thin)
@@ -2906,13 +3191,13 @@ class Fitter:
         # Calculate per-instrument jitter for error bars
         velerr_with_jit = np.zeros_like(self.velerr)
         for inst in self.unique_instruments:
-            mask = (self.instrument == inst)
+            mask = self.instrument == inst
             jit_key = f"jit_{inst}"
             if jit_key in samples_dict:
                 jit_med = np.median(samples_dict[jit_key])
             else:
                 jit_med = self.fixed_params_values_dict[jit_key]
-            velerr_with_jit[mask] = np.sqrt(self.velerr[mask]**2 + jit_med**2)
+            velerr_with_jit[mask] = np.sqrt(self.velerr[mask] ** 2 + jit_med**2)
 
         # Per-planet parameter samples for the target planet, with any frozen
         # values substituted in. A frozen parameter replaces its sample array
@@ -2934,7 +3219,9 @@ class Fitter:
         else:
             # Fall back to default parameterisation conversion (as it has P, e, w and Tp, so we can definitely get Tc)
             default_params = self.parameterisation.convert_pars_to_default_parameterisation(planet_params)
-            _Tc = self.parameterisation.convert_tp_to_tc(default_params["Tp"], _P, default_params["e"], default_params["w"])
+            _Tc = self.parameterisation.convert_tp_to_tc(
+                default_params["Tp"], _P, default_params["e"], default_params["w"]
+            )
 
         # just for the folding, take the median value of the P and Tc samples
         # (a frozen parameter is a scalar, so np.median returns it unchanged)
@@ -2950,20 +3237,25 @@ class Fitter:
         t_fold, inds = ravest.model.fold_time_series(self.time, P_med, Tc_med)
         tsmooth_fold_sorted, smooth_inds = ravest.model.fold_time_series(tsmooth, P_med, Tc_med)
 
-
         # Calculate RV components from MCMC samples (matrix of n_samples x n_obs, or n_samples x n_smooth)
         # freeze_params is resolved (and any fixed-parameter warning emitted) once
         # above; pass the resolved dict straight to the worker so the repeated
         # per-planet calls here don't re-validate or re-warn.
-        rv_planet_data = self._calculate_rv_planet_from_samples(planet_letter, self.time, discard_start, discard_end, thin, resolved_freeze=resolved_freeze)
-        rv_planet_smooth = self._calculate_rv_planet_from_samples(planet_letter, tsmooth, discard_start, discard_end, thin, resolved_freeze=resolved_freeze)
+        rv_planet_data = self._calculate_rv_planet_from_samples(
+            planet_letter, self.time, discard_start, discard_end, thin, resolved_freeze=resolved_freeze
+        )
+        rv_planet_smooth = self._calculate_rv_planet_from_samples(
+            planet_letter, tsmooth, discard_start, discard_end, thin, resolved_freeze=resolved_freeze
+        )
         rv_trend_data = self.calculate_rv_trend_from_samples(self.time, discard_start, discard_end, thin)
 
         # Calculate RV contributions from all OTHER planets (not the target planet)
         rv_other_planets_data = np.zeros_like(rv_trend_data)
         for other_letter in self.planet_letters:
             if other_letter != planet_letter:
-                rv_other_planet = self._calculate_rv_planet_from_samples(other_letter, self.time, discard_start, discard_end, thin, resolved_freeze=resolved_freeze)
+                rv_other_planet = self._calculate_rv_planet_from_samples(
+                    other_letter, self.time, discard_start, discard_end, thin, resolved_freeze=resolved_freeze
+                )
                 rv_other_planets_data += rv_other_planet
 
         # Combine all non-target contributions (other planets + trend)
@@ -2971,7 +3263,7 @@ class Fitter:
 
         # Add per-instrument gamma offsets (using median values)
         for inst in self.unique_instruments:
-            mask = (self.instrument == inst)
+            mask = self.instrument == inst
             g_key = f"g_{inst}"
             if g_key in samples_dict:
                 g_median = np.median(samples_dict[g_key])
@@ -2991,33 +3283,65 @@ class Fitter:
         # So now we can see how our modelled planet compares
         residuals = data_minus_others - rv_planet_data_percs[1]
 
-
         # Create figure with subplots (main plot + residuals)
-        fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(8, 5), sharex=True,
-                                      gridspec_kw={'height_ratios': [3, 1], 'hspace': 0})
+        fig, (ax1, ax2) = plt.subplots(
+            2, 1, figsize=(8, 5), sharex=True, gridspec_kw={"height_ratios": [3, 1], "hspace": 0}
+        )
         fig.align_ylabels([ax1, ax2])
 
         # Set up per-instrument colours
-        colors = plt.rcParams['axes.prop_cycle'].by_key()['color']
+        colors = plt.rcParams["axes.prop_cycle"].by_key()["color"]
         inst_colors = {inst: colors[i % len(colors)] for i, inst in enumerate(self.unique_instruments)}
         instrument_sorted = self.instrument[inds]
 
         # Main phase plot - plot data with other contributions removed, sorted by phase
         for inst in self.unique_instruments:
-            mask = (instrument_sorted == inst)
-            ax1.errorbar(t_fold[mask], data_minus_others[inds][mask], yerr=self.velerr[inds][mask],
-                        marker=".", markerfacecolor="white", linestyle="None", color=inst_colors[inst], ecolor=inst_colors[inst],
-                        markersize=8, zorder=4, label=inst)
+            mask = instrument_sorted == inst
+            ax1.errorbar(
+                t_fold[mask],
+                data_minus_others[inds][mask],
+                yerr=self.velerr[inds][mask],
+                marker=".",
+                markerfacecolor="white",
+                linestyle="None",
+                color=inst_colors[inst],
+                ecolor=inst_colors[inst],
+                markersize=8,
+                zorder=4,
+                label=inst,
+            )
             # Jitter extension (faded, no label)
-            ax1.errorbar(t_fold[mask], data_minus_others[inds][mask], yerr=velerr_with_jit[inds][mask],
-                        marker="None", linestyle="None", ecolor=inst_colors[inst], alpha=0.5, zorder=3)
+            ax1.errorbar(
+                t_fold[mask],
+                data_minus_others[inds][mask],
+                yerr=velerr_with_jit[inds][mask],
+                marker="None",
+                linestyle="None",
+                ecolor=inst_colors[inst],
+                alpha=0.5,
+                zorder=3,
+            )
 
         # Plot planet model with uncertainty, sorted by phase
-        ax1.plot(tsmooth_fold_sorted, rv_planet_smooth_percs[1][smooth_inds],
-                linestyle="-", color="black", zorder=2, label="Planet Model")
+        ax1.plot(
+            tsmooth_fold_sorted,
+            rv_planet_smooth_percs[1][smooth_inds],
+            linestyle="-",
+            color="black",
+            zorder=2,
+            label="Planet Model",
+        )
         if show_CI:
-            ax1.fill_between(tsmooth_fold_sorted, rv_planet_smooth_percs[0][smooth_inds],
-                            rv_planet_smooth_percs[2][smooth_inds], color="tab:gray", alpha=0.3, edgecolor="none", label="68.3% CI", zorder=1)
+            ax1.fill_between(
+                tsmooth_fold_sorted,
+                rv_planet_smooth_percs[0][smooth_inds],
+                rv_planet_smooth_percs[2][smooth_inds],
+                color="tab:gray",
+                alpha=0.3,
+                edgecolor="none",
+                label="68.3% CI",
+                zorder=1,
+            )
 
         ax1.set_xlim(-0.5, 0.5)
         ax1.xaxis.set_major_locator(MultipleLocator(0.25))  # Set x-ticks every 0.25
@@ -3027,22 +3351,39 @@ class Fitter:
             # str.replace, not str.format, so LaTeX braces are left alone
             ax1.set_title(title.replace("{planet_letter}", planet_letter))
         ax1.legend(loc="upper right")
-        ax1.tick_params(axis='x', labelbottom=False, bottom=True, top=False, direction='in')
-        ax1.tick_params(axis='y', direction='in')
+        ax1.tick_params(axis="x", labelbottom=False, bottom=True, top=False, direction="in")
+        ax1.tick_params(axis="y", direction="in")
 
         # Set y-axis ticks automatically based on phase data range
         ax1.yaxis.set_major_locator(AutoLocator())
         ax1.yaxis.set_minor_locator(AutoMinorLocator())
-        ax1.tick_params(axis='y', which='minor', direction='in', length=3)
+        ax1.tick_params(axis="y", which="minor", direction="in", length=3)
 
         # Residuals plot (phase-folded) - plot each instrument separately
         for inst in self.unique_instruments:
-            mask = (instrument_sorted == inst)
-            ax2.errorbar(t_fold[mask], residuals[inds][mask], yerr=self.velerr[inds][mask],
-                        marker=".", markerfacecolor="white", linestyle="None", color=inst_colors[inst], ecolor=inst_colors[inst],
-                        markersize=8, zorder=4)
-            ax2.errorbar(t_fold[mask], residuals[inds][mask], yerr=velerr_with_jit[inds][mask],
-                        marker="None", linestyle="None", ecolor=inst_colors[inst], alpha=0.5, zorder=3)
+            mask = instrument_sorted == inst
+            ax2.errorbar(
+                t_fold[mask],
+                residuals[inds][mask],
+                yerr=self.velerr[inds][mask],
+                marker=".",
+                markerfacecolor="white",
+                linestyle="None",
+                color=inst_colors[inst],
+                ecolor=inst_colors[inst],
+                markersize=8,
+                zorder=4,
+            )
+            ax2.errorbar(
+                t_fold[mask],
+                residuals[inds][mask],
+                yerr=velerr_with_jit[inds][mask],
+                marker="None",
+                linestyle="None",
+                ecolor=inst_colors[inst],
+                alpha=0.5,
+                zorder=3,
+            )
         ax2.axhline(0, color="k", linestyle="--", zorder=2)
         ax2.set_xlim(-0.5, 0.5)
         ax2.xaxis.set_major_locator(MultipleLocator(0.25))  # Set x-ticks every 0.25
@@ -3059,21 +3400,28 @@ class Fitter:
             ax2.set_xlabel(xlabel)
         if ylabel_residuals:
             ax2.set_ylabel(ylabel_residuals)
-        ax2.tick_params(axis='x', direction='in')
-        ax2.tick_params(axis='y', direction='in')
-        ax2.tick_params(axis='x', top=True, labeltop=False)
+        ax2.tick_params(axis="x", direction="in")
+        ax2.tick_params(axis="y", direction="in")
+        ax2.tick_params(axis="x", top=True, labeltop=False)
 
         # Set y-axis ticks automatically based on residuals range
         ax2.yaxis.set_major_locator(AutoLocator())
         ax2.yaxis.set_minor_locator(AutoMinorLocator())
-        ax2.tick_params(axis='y', which='minor', direction='in', length=3)
+        ax2.tick_params(axis="y", which="minor", direction="in", length=3)
 
         if save:
             plt.savefig(fname=fname, dpi=dpi)
             print(f"Saved {fname}")
         plt.show()
 
-    def _resolve_freeze_params(self, freeze_params: dict[str, float | None] | None, discard_start: int = 0, discard_end: int = 0, thin: int = 1, planet_letter: str | None = None) -> dict[str, float] | None:
+    def _resolve_freeze_params(
+        self,
+        freeze_params: dict[str, float | None] | None,
+        discard_start: int = 0,
+        discard_end: int = 0,
+        thin: int = 1,
+        planet_letter: str | None = None,
+    ) -> dict[str, float] | None:
         """Validate and resolve a ``freeze_params`` mapping for phase plotting.
 
         Parameters
@@ -3167,7 +3515,9 @@ class Fitter:
         for key, value in freeze_params.items():
             if value is None:
                 if samples_dict is None:
-                    samples_dict = self.get_samples_dict(discard_start=discard_start, discard_end=discard_end, thin=thin)
+                    samples_dict = self.get_samples_dict(
+                        discard_start=discard_start, discard_end=discard_end, thin=thin
+                    )
                 if key in samples_dict:
                     resolved[key] = float(np.median(samples_dict[key]))
                 else:
@@ -3177,7 +3527,16 @@ class Fitter:
                 resolved[key] = float(value)
         return resolved
 
-    def calculate_rv_planet_from_samples(self, planet_letter: str, times: np.ndarray, discard_start: int = 0, discard_end: int = 0, thin: int = 1, progress: bool = False, freeze_params: dict[str, float | None] | None = None) -> np.ndarray:
+    def calculate_rv_planet_from_samples(
+        self,
+        planet_letter: str,
+        times: np.ndarray,
+        discard_start: int = 0,
+        discard_end: int = 0,
+        thin: int = 1,
+        progress: bool = False,
+        freeze_params: dict[str, float | None] | None = None,
+    ) -> np.ndarray:
         """Calculate planetary RV for each MCMC sample.
 
         This calculates RV(params_i) for each MCMC sample i, preserving
@@ -3217,10 +3576,29 @@ class Fitter:
         """
         self._require_mcmc_run()  # Check that MCMC has been run first
 
-        resolved_freeze = self._resolve_freeze_params(freeze_params, discard_start=discard_start, discard_end=discard_end, thin=thin, planet_letter=planet_letter)
-        return self._calculate_rv_planet_from_samples(planet_letter, times, discard_start=discard_start, discard_end=discard_end, thin=thin, progress=progress, resolved_freeze=resolved_freeze)
+        resolved_freeze = self._resolve_freeze_params(
+            freeze_params, discard_start=discard_start, discard_end=discard_end, thin=thin, planet_letter=planet_letter
+        )
+        return self._calculate_rv_planet_from_samples(
+            planet_letter,
+            times,
+            discard_start=discard_start,
+            discard_end=discard_end,
+            thin=thin,
+            progress=progress,
+            resolved_freeze=resolved_freeze,
+        )
 
-    def _calculate_rv_planet_from_samples(self, planet_letter: str, times: np.ndarray, discard_start: int = 0, discard_end: int = 0, thin: int = 1, progress: bool = False, resolved_freeze: dict[str, float] | None = None) -> np.ndarray:
+    def _calculate_rv_planet_from_samples(
+        self,
+        planet_letter: str,
+        times: np.ndarray,
+        discard_start: int = 0,
+        discard_end: int = 0,
+        thin: int = 1,
+        progress: bool = False,
+        resolved_freeze: dict[str, float] | None = None,
+    ) -> np.ndarray:
         """Per-sample planet RV, applying an already-resolved freeze override.
 
         Internal worker for `calculate_rv_planet_from_samples`. ``resolved_freeze``
@@ -3233,7 +3611,12 @@ class Fitter:
         samples = self.get_samples_np(discard_start=discard_start, discard_end=discard_end, thin=thin, flat=True)
         planet_rvs = np.zeros((len(samples), len(times)))
 
-        iterator = tqdm(enumerate(samples), total=len(samples), disable=not progress, desc=f"Calculating planet {planet_letter} RV from samples")
+        iterator = tqdm(
+            enumerate(samples),
+            total=len(samples),
+            disable=not progress,
+            desc=f"Calculating planet {planet_letter} RV from samples",
+        )
         for i, row in iterator:
             # Build complete params dict for this sample
             params = self.build_params_dict(row)
@@ -3247,7 +3630,9 @@ class Fitter:
 
         return planet_rvs
 
-    def calculate_rv_trend_from_samples(self, times: np.ndarray, discard_start: int = 0, discard_end: int = 0, thin: int = 1, progress: bool = False) -> np.ndarray:
+    def calculate_rv_trend_from_samples(
+        self, times: np.ndarray, discard_start: int = 0, discard_end: int = 0, thin: int = 1, progress: bool = False
+    ) -> np.ndarray:
         """Calculate trend RV for each MCMC sample.
 
         This calculates RV_trend(params_i) for each MCMC sample i, preserving
@@ -3282,7 +3667,9 @@ class Fitter:
         samples = self.get_samples_np(discard_start=discard_start, discard_end=discard_end, thin=thin, flat=True)
         trend_rvs = np.zeros((len(samples), len(times)))
 
-        iterator = tqdm(enumerate(samples), total=len(samples), disable=not progress, desc="Calculating trend RV from samples")
+        iterator = tqdm(
+            enumerate(samples), total=len(samples), disable=not progress, desc="Calculating trend RV from samples"
+        )
         for i, row in iterator:
             # Build complete params dict for this sample
             params = self.build_params_dict(row)
@@ -3292,7 +3679,9 @@ class Fitter:
 
         return trend_rvs
 
-    def calculate_rv_total_from_samples(self, times: np.ndarray, discard_start: int = 0, discard_end: int = 0, thin: int = 1, progress: bool = False) -> np.ndarray:
+    def calculate_rv_total_from_samples(
+        self, times: np.ndarray, discard_start: int = 0, discard_end: int = 0, thin: int = 1, progress: bool = False
+    ) -> np.ndarray:
         """Calculate total RV (planets + trend) for each MCMC sample.
 
         This calculates RV_total(params_i) for each MCMC sample i, preserving
@@ -3329,7 +3718,9 @@ class Fitter:
 
         # Add each planet's RV
         for planet_letter in self.planet_letters:
-            planet_rvs = self.calculate_rv_planet_from_samples(planet_letter, times, discard_start, discard_end, thin, progress)
+            planet_rvs = self.calculate_rv_planet_from_samples(
+                planet_letter, times, discard_start, discard_end, thin, progress
+            )
             total_rvs += planet_rvs
 
         return total_rvs
@@ -3449,7 +3840,22 @@ class Fitter:
 
         return total_rv
 
-    def plot_MAP_rv(self, map_result: scipy.optimize.OptimizeResult, n_smooth: int = 1000, title: str | None = "MAP RV", ylabel_main: str | None = "Radial velocity [m s$^{-1}$]", xlabel: str | None = "Time [days]", ylabel_residuals: str | None = "Residuals [m s$^{-1}$]", xlim: tuple | None = None, ylim: tuple | None = None, res_xlim: tuple | None = None, res_ylim: tuple | None = None, save: bool = False, fname: str = "MAP_rv.png", dpi: int = 100) -> None:
+    def plot_MAP_rv(
+        self,
+        map_result: scipy.optimize.OptimizeResult,
+        n_smooth: int = 1000,
+        title: str | None = "MAP RV",
+        ylabel_main: str | None = "Radial velocity [m s$^{-1}$]",
+        xlabel: str | None = "Time [days]",
+        ylabel_residuals: str | None = "Residuals [m s$^{-1}$]",
+        xlim: tuple | None = None,
+        ylim: tuple | None = None,
+        res_xlim: tuple | None = None,
+        res_ylim: tuple | None = None,
+        save: bool = False,
+        fname: str = "MAP_rv.png",
+        dpi: int = 100,
+    ) -> None:
         """Plot RV data and model using MAP parameter estimates.
 
         On a GPFitter, the plot also shows the GP component (conditioned on the
@@ -3491,9 +3897,37 @@ class Fitter:
         all_params = self.fixed_params_values_dict | map_params
 
         # Use helper function to create the plot
-        self._plot_rv(all_params, n_smooth=n_smooth, title=title, ylabel_main=ylabel_main, xlabel=xlabel, ylabel_residuals=ylabel_residuals, xlim=xlim, ylim=ylim, res_xlim=res_xlim, res_ylim=res_ylim, save=save, fname=fname, dpi=dpi)
+        self._plot_rv(
+            all_params,
+            n_smooth=n_smooth,
+            title=title,
+            ylabel_main=ylabel_main,
+            xlabel=xlabel,
+            ylabel_residuals=ylabel_residuals,
+            xlim=xlim,
+            ylim=ylim,
+            res_xlim=res_xlim,
+            res_ylim=res_ylim,
+            save=save,
+            fname=fname,
+            dpi=dpi,
+        )
 
-    def plot_MAP_phase(self, planet_letter: str, map_result: scipy.optimize.OptimizeResult, n_smooth: int = 1000, title: str | None = "MAP Phase Plot - Planet {planet_letter}", ylabel_main: str | None = "Radial velocity [m s$^{-1}$]", xlabel: str | None = "Orbital phase", ylabel_residuals: str | None = "Residuals [m s$^{-1}$]", ylim: tuple | None = None, res_ylim: tuple | None = None, save: bool = False, fname: str = "MAP_phase.png", dpi: int = 100) -> None:
+    def plot_MAP_phase(
+        self,
+        planet_letter: str,
+        map_result: scipy.optimize.OptimizeResult,
+        n_smooth: int = 1000,
+        title: str | None = "MAP Phase Plot - Planet {planet_letter}",
+        ylabel_main: str | None = "Radial velocity [m s$^{-1}$]",
+        xlabel: str | None = "Orbital phase",
+        ylabel_residuals: str | None = "Residuals [m s$^{-1}$]",
+        ylim: tuple | None = None,
+        res_ylim: tuple | None = None,
+        save: bool = False,
+        fname: str = "MAP_phase.png",
+        dpi: int = 100,
+    ) -> None:
         """Plot phase-folded RV data and model using MAP parameter estimates.
 
         On a GPFitter, the GP's prediction at each observation is subtracted from the
@@ -3538,9 +3972,37 @@ class Fitter:
             title = title.replace("{planet_letter}", planet_letter)
 
         # Use helper function to create the plot
-        self._plot_phase(planet_letter, all_params, n_smooth=n_smooth, title=title, ylabel_main=ylabel_main, xlabel=xlabel, ylabel_residuals=ylabel_residuals, ylim=ylim, res_ylim=res_ylim, save=save, fname=fname, dpi=dpi)
+        self._plot_phase(
+            planet_letter,
+            all_params,
+            n_smooth=n_smooth,
+            title=title,
+            ylabel_main=ylabel_main,
+            xlabel=xlabel,
+            ylabel_residuals=ylabel_residuals,
+            ylim=ylim,
+            res_ylim=res_ylim,
+            save=save,
+            fname=fname,
+            dpi=dpi,
+        )
 
-    def plot_custom_rv(self, params: dict, n_smooth: int = 1000, title: str | None = "Custom RV Plot", ylabel_main: str | None = "Radial velocity [m s$^{-1}$]", xlabel: str | None = "Time [days]", ylabel_residuals: str | None = "Residuals [m s$^{-1}$]", xlim: tuple | None = None, ylim: tuple | None = None, res_xlim: tuple | None = None, res_ylim: tuple | None = None, save: bool = False, fname: str = "custom_rv.png", dpi: int = 100) -> None:
+    def plot_custom_rv(
+        self,
+        params: dict,
+        n_smooth: int = 1000,
+        title: str | None = "Custom RV Plot",
+        ylabel_main: str | None = "Radial velocity [m s$^{-1}$]",
+        xlabel: str | None = "Time [days]",
+        ylabel_residuals: str | None = "Residuals [m s$^{-1}$]",
+        xlim: tuple | None = None,
+        ylim: tuple | None = None,
+        res_xlim: tuple | None = None,
+        res_ylim: tuple | None = None,
+        save: bool = False,
+        fname: str = "custom_rv.png",
+        dpi: int = 100,
+    ) -> None:
         """Plot RV data and model using custom parameter values.
 
         Allows plotting with arbitrary parameter values for exploring parameter space
@@ -3596,9 +4058,37 @@ class Fitter:
             raise ValueError(f"Missing required parameters: {missing_params}")
 
         # Use helper function to create the plot
-        self._plot_rv(params, title=title, ylabel_main=ylabel_main, xlabel=xlabel, ylabel_residuals=ylabel_residuals, xlim=xlim, ylim=ylim, res_xlim=res_xlim, res_ylim=res_ylim, n_smooth=n_smooth, save=save, fname=fname, dpi=dpi)
+        self._plot_rv(
+            params,
+            title=title,
+            ylabel_main=ylabel_main,
+            xlabel=xlabel,
+            ylabel_residuals=ylabel_residuals,
+            xlim=xlim,
+            ylim=ylim,
+            res_xlim=res_xlim,
+            res_ylim=res_ylim,
+            n_smooth=n_smooth,
+            save=save,
+            fname=fname,
+            dpi=dpi,
+        )
 
-    def plot_custom_phase(self, planet_letter: str, params: dict, n_smooth: int = 1000, title: str | None = "Custom Phase Plot - Planet {planet_letter}", ylabel_main: str | None = "Radial velocity [m s$^{-1}$]", xlabel: str | None = "Orbital phase", ylabel_residuals: str | None = "Residuals [m s$^{-1}$]", ylim: tuple | None = None, res_ylim: tuple | None = None, save: bool = False, fname: str = "custom_phase.png", dpi: int = 100) -> None:
+    def plot_custom_phase(
+        self,
+        planet_letter: str,
+        params: dict,
+        n_smooth: int = 1000,
+        title: str | None = "Custom Phase Plot - Planet {planet_letter}",
+        ylabel_main: str | None = "Radial velocity [m s$^{-1}$]",
+        xlabel: str | None = "Orbital phase",
+        ylabel_residuals: str | None = "Residuals [m s$^{-1}$]",
+        ylim: tuple | None = None,
+        res_ylim: tuple | None = None,
+        save: bool = False,
+        fname: str = "custom_phase.png",
+        dpi: int = 100,
+    ) -> None:
         """Plot phase-folded RV data and model using custom parameter values.
 
         Allows plotting phase-folded data with arbitrary parameter values for exploring
@@ -3657,9 +4147,39 @@ class Fitter:
             title = title.replace("{planet_letter}", planet_letter)
 
         # Use helper function to create the plot
-        self._plot_phase(planet_letter, params, n_smooth=n_smooth, title=title, ylabel_main=ylabel_main, xlabel=xlabel, ylabel_residuals=ylabel_residuals, ylim=ylim, res_ylim=res_ylim, save=save, fname=fname, dpi=dpi)
+        self._plot_phase(
+            planet_letter,
+            params,
+            n_smooth=n_smooth,
+            title=title,
+            ylabel_main=ylabel_main,
+            xlabel=xlabel,
+            ylabel_residuals=ylabel_residuals,
+            ylim=ylim,
+            res_ylim=res_ylim,
+            save=save,
+            fname=fname,
+            dpi=dpi,
+        )
 
-    def plot_best_sample_rv(self, discard_start: int = 0, discard_end: int = 0, thin: int = 1, n_smooth: int = 1000, title: str | None = "Best Sample RV Plot", ylabel_main: str | None = "Radial velocity [m s$^{-1}$]", xlabel: str | None = "Time [days]", ylabel_residuals: str | None = "Residuals [m s$^{-1}$]", xlim: tuple | None = None, ylim: tuple | None = None, res_xlim: tuple | None = None, res_ylim: tuple | None = None, save: bool = False, fname: str = "best_sample_rv.png", dpi: int = 100) -> None:
+    def plot_best_sample_rv(
+        self,
+        discard_start: int = 0,
+        discard_end: int = 0,
+        thin: int = 1,
+        n_smooth: int = 1000,
+        title: str | None = "Best Sample RV Plot",
+        ylabel_main: str | None = "Radial velocity [m s$^{-1}$]",
+        xlabel: str | None = "Time [days]",
+        ylabel_residuals: str | None = "Residuals [m s$^{-1}$]",
+        xlim: tuple | None = None,
+        ylim: tuple | None = None,
+        res_xlim: tuple | None = None,
+        res_ylim: tuple | None = None,
+        save: bool = False,
+        fname: str = "best_sample_rv.png",
+        dpi: int = 100,
+    ) -> None:
         """Plot RV data and model using parameter values from the MCMC sample with highest log probability.
 
         This is useful for comparing with plot_MAP_rv() to diagnose potential issues with
@@ -3710,15 +4230,47 @@ class Fitter:
         self._require_mcmc_run()  # Check that MCMC has been run first
 
         # Get parameter values from best sample
-        best_sample_params = self.get_sample_with_best_lnprob(discard_start=discard_start, discard_end=discard_end, thin=thin)
+        best_sample_params = self.get_sample_with_best_lnprob(
+            discard_start=discard_start, discard_end=discard_end, thin=thin
+        )
 
         # Combine with fixed parameters
         all_params = self.fixed_params_values_dict | best_sample_params
 
         # Use helper function to create the plot
-        self._plot_rv(all_params, n_smooth=n_smooth, title=title, ylabel_main=ylabel_main, xlabel=xlabel, ylabel_residuals=ylabel_residuals, xlim=xlim, ylim=ylim, res_xlim=res_xlim, res_ylim=res_ylim, save=save, fname=fname, dpi=dpi)
+        self._plot_rv(
+            all_params,
+            n_smooth=n_smooth,
+            title=title,
+            ylabel_main=ylabel_main,
+            xlabel=xlabel,
+            ylabel_residuals=ylabel_residuals,
+            xlim=xlim,
+            ylim=ylim,
+            res_xlim=res_xlim,
+            res_ylim=res_ylim,
+            save=save,
+            fname=fname,
+            dpi=dpi,
+        )
 
-    def plot_best_sample_phase(self, planet_letter: str, discard_start: int = 0, discard_end: int = 0, thin: int = 1, n_smooth: int = 1000, title: str | None = "Best Sample Phase Plot - Planet {planet_letter}", ylabel_main: str | None = "Radial velocity [m s$^{-1}$]", xlabel: str | None = "Orbital phase", ylabel_residuals: str | None = "Residuals [m s$^{-1}$]", ylim: tuple | None = None, res_ylim: tuple | None = None, save: bool = False, fname: str = "best_sample_phase.png", dpi: int = 100) -> None:
+    def plot_best_sample_phase(
+        self,
+        planet_letter: str,
+        discard_start: int = 0,
+        discard_end: int = 0,
+        thin: int = 1,
+        n_smooth: int = 1000,
+        title: str | None = "Best Sample Phase Plot - Planet {planet_letter}",
+        ylabel_main: str | None = "Radial velocity [m s$^{-1}$]",
+        xlabel: str | None = "Orbital phase",
+        ylabel_residuals: str | None = "Residuals [m s$^{-1}$]",
+        ylim: tuple | None = None,
+        res_ylim: tuple | None = None,
+        save: bool = False,
+        fname: str = "best_sample_phase.png",
+        dpi: int = 100,
+    ) -> None:
         """Plot phase-folded RV data and model using parameter values from the MCMC sample with highest log probability.
 
         This is useful for comparing with plot_MAP_phase() to diagnose potential issues with
@@ -3768,7 +4320,9 @@ class Fitter:
         self._require_mcmc_run()  # Check that MCMC has been run first
 
         # Get parameter values from best sample
-        best_sample_params = self.get_sample_with_best_lnprob(discard_start=discard_start, discard_end=discard_end, thin=thin)
+        best_sample_params = self.get_sample_with_best_lnprob(
+            discard_start=discard_start, discard_end=discard_end, thin=thin
+        )
 
         # Combine with fixed parameters
         all_params = self.fixed_params_values_dict | best_sample_params
@@ -3778,8 +4332,21 @@ class Fitter:
             title = title.replace("{planet_letter}", planet_letter)
 
         # Use helper function to create the plot
-        self._plot_phase(planet_letter, all_params, n_smooth=n_smooth, title=title, ylabel_main=ylabel_main, xlabel=xlabel, ylabel_residuals=ylabel_residuals,
-                        ylim=ylim, res_ylim=res_ylim, save=save, fname=fname, dpi=dpi)
+        self._plot_phase(
+            planet_letter,
+            all_params,
+            n_smooth=n_smooth,
+            title=title,
+            ylabel_main=ylabel_main,
+            xlabel=xlabel,
+            ylabel_residuals=ylabel_residuals,
+            ylim=ylim,
+            res_ylim=res_ylim,
+            save=save,
+            fname=fname,
+            dpi=dpi,
+        )
+
 
 class LogPosterior:
     """Log posterior probability for MCMC sampling.
@@ -3963,8 +4530,7 @@ class LogPosterior:
             # _classify_planet_case rather than being logged; enable DEBUG
             # logging to see these lines again.
             logging.debug(
-                f"Planet {letter}: log-posterior correction case {case} "
-                f"(jacobian={jacobian}, renorm={renorm})"
+                f"Planet {letter}: log-posterior correction case {case} (jacobian={jacobian}, renorm={renorm})"
             )
 
         return total_jacobian, total_renorm, breakdown
@@ -3996,16 +4562,14 @@ class LogPosterior:
         else:
             # Conversion needed (Case 3) - convert to default parameterisation equivalents
             # Start with just the non-planetary parameters that match
-            params_for_prior = {key: value for key, value in free_params_dict.items()
-                              if key in prior_keys}
+            params_for_prior = {key: value for key, value in free_params_dict.items() if key in prior_keys}
 
             all_params = self.fixed_params | free_params_dict
 
             # Convert each planet's parameters
             for planet_letter in self.planet_letters:
                 # Get current planet parameters
-                planet_params = {par: all_params[f"{par}_{planet_letter}"]
-                               for par in self.parameterisation.pars}
+                planet_params = {par: all_params[f"{par}_{planet_letter}"] for par in self.parameterisation.pars}
 
                 # Convert to default parameterisation
                 default_params = self.parameterisation.convert_pars_to_default_parameterisation(planet_params)
@@ -4170,7 +4734,7 @@ class LogLikelihood:
         self._log_2pi = np.log(2 * np.pi)
 
         # Precompute velerr squared - constant (observed data doesn't change) so no need to recalculate every time
-        self._velerr_sq = self.velerr ** 2
+        self._velerr_sq = self.velerr**2
 
     def _calculate_mean_model(self, params: dict[str, float]) -> np.ndarray | None:
         """Calculate the RV model at the observation times: planets, trend and per-instrument gammas.
@@ -4190,10 +4754,7 @@ class LogLikelihood:
         # Step 1: Calculate RV contributions from each planet
         for letter in self.planet_letters:
             # get just the parameters for this planet (and strip the _letter suffix from the keys)
-            _this_planet_params = {
-                par: params[f"{par}_{letter}"]
-                for par in self.parameterisation.pars
-            }
+            _this_planet_params = {par: params[f"{par}_{letter}"] for par in self.parameterisation.pars}
             try:
                 _this_planet = ravest.model.Planet(letter, self.parameterisation, _this_planet_params)
                 _this_planet_rv = _this_planet.radial_velocity(self.time)
@@ -4297,7 +4858,9 @@ class GPFitter(Fitter):
     and ``priors`` like any other parameter.
     """
 
-    def __init__(self, planet_letters: list[str] | tuple[str, ...], parameterisation: Parameterisation, gp_kernel: GPKernel) -> None:
+    def __init__(
+        self, planet_letters: list[str] | tuple[str, ...], parameterisation: Parameterisation, gp_kernel: GPKernel
+    ) -> None:
         """Initialize the GPFitter object.
 
         Parameters
@@ -4347,7 +4910,6 @@ class GPFitter(Fitter):
 
         # Validate GP hyperparameters (the kernel knows its own constraints, e.g. positivity)
         self.gp_kernel._validate_hyperparams_values(params_values)
-
 
     def _get_default_parameterisation_equivalent_free_param_name(self, free_param: str) -> list[str] | None:
         """Get the default parameterisation equivalent(s) of a free parameter in the current parameterisation.
@@ -4418,10 +4980,7 @@ class GPFitter(Fitter):
     @staticmethod
     @jax.jit
     def _compute_gp_chi2(
-        kernel: kernels.Kernel,
-        time_array: jnp.ndarray,
-        verr_squared_array: jnp.ndarray,
-        residuals: jnp.ndarray
+        kernel: kernels.Kernel, time_array: jnp.ndarray, verr_squared_array: jnp.ndarray, residuals: jnp.ndarray
     ) -> float:
         """JIT-compiled GP chi-squared computation.
 
@@ -4504,14 +5063,29 @@ class GPFitter(Fitter):
         # jit2_verr2 = gp_ll.jax_verr**2 + jit_value**2
         velerr_jitter_squared = np.zeros_like(self.velerr)
         for inst in self.unique_instruments:
-            mask = (self.instrument == inst)
+            mask = self.instrument == inst
             jit = params_dict[f"jit_{inst}"]
-            velerr_jitter_squared[mask] = self.velerr[mask]**2 + jit**2
+            velerr_jitter_squared[mask] = self.velerr[mask] ** 2 + jit**2
 
         # Calculate chi^2 = r^T K^(-1) r using full covariance matrix
         return float(self._compute_gp_chi2(kernel, gp_ll.jax_time, velerr_jitter_squared, residuals))
 
-    def _plot_rv(self, params: dict[str, float], title: str = "RV Model", ylabel_main: str | None = "Radial velocity [m s$^{-1}$]", xlabel: str | None = "Time [days]", ylabel_residuals: str | None = "Residuals [m s$^{-1}$]", xlim: tuple | None = None, ylim: tuple | None = None, res_xlim: tuple | None = None, res_ylim: tuple | None = None, n_smooth: int = 1000, save: bool = False, fname: str = "rv_plot.png", dpi: int = 100) -> None:
+    def _plot_rv(
+        self,
+        params: dict[str, float],
+        title: str = "RV Model",
+        ylabel_main: str | None = "Radial velocity [m s$^{-1}$]",
+        xlabel: str | None = "Time [days]",
+        ylabel_residuals: str | None = "Residuals [m s$^{-1}$]",
+        xlim: tuple | None = None,
+        ylim: tuple | None = None,
+        res_xlim: tuple | None = None,
+        res_ylim: tuple | None = None,
+        n_smooth: int = 1000,
+        save: bool = False,
+        fname: str = "rv_plot.png",
+        dpi: int = 100,
+    ) -> None:
         """Plot the RV model with the given parameters.
 
         Shared helper for plot_MAP_rv, plot_custom_rv and plot_best_sample_rv.
@@ -4574,7 +5148,6 @@ class GPFitter(Fitter):
         rv_trend_smooth = trend.radial_velocity(tsmooth)
         rv_mean_smooth += rv_trend_smooth
 
-
         # Step 2: RV at observed times only, for GP conditioning
 
         # Calculate mean model (planets + trend) at observed times (no gamma)
@@ -4596,9 +5169,8 @@ class GPFitter(Fitter):
         # Subtract per-instrument gamma offsets from data (so residuals are gamma-corrected)
         vel_corrected = self.vel.copy()
         for inst in self.unique_instruments:
-            mask = (self.instrument == inst)
+            mask = self.instrument == inst
             vel_corrected[mask] -= params[f"g_{inst}"]
-
 
         # Step 3: Set up GP for prediction
         kernel = self.gp_kernel.build_kernel(params)
@@ -4606,9 +5178,9 @@ class GPFitter(Fitter):
         # Calculate per-instrument jitter for GP diagonal
         jit2_verr2 = np.zeros(len(self.time))
         for inst in self.unique_instruments:
-            mask = (self.instrument == inst)
+            mask = self.instrument == inst
             jit = params[f"jit_{inst}"]
-            jit2_verr2[mask] = self.velerr[mask]**2 + jit**2
+            jit2_verr2[mask] = self.velerr[mask] ** 2 + jit**2
 
         # Create GP conditioned on gamma-corrected residuals
         residuals_obs = vel_corrected - rv_mean_obs
@@ -4631,47 +5203,63 @@ class GPFitter(Fitter):
         # Calculate per-instrument jitter for error bars
         velerr_with_jit = np.zeros_like(self.velerr)
         for inst in self.unique_instruments:
-            mask = (self.instrument == inst)
+            mask = self.instrument == inst
             jit = params[f"jit_{inst}"]
-            velerr_with_jit[mask] = np.sqrt(self.velerr[mask]**2 + jit**2)
+            velerr_with_jit[mask] = np.sqrt(self.velerr[mask] ** 2 + jit**2)
 
         # Calculate residuals for residuals subplot (gamma-corrected data - model - GP)
         residuals = vel_corrected - (rv_mean_obs + rv_gp_mean_obs)
 
-
         # Create figure with subplots
-        fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(15, 5),
-                                      gridspec_kw={'height_ratios': [3, 1], 'hspace': 0})
+        fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(15, 5), gridspec_kw={"height_ratios": [3, 1], "hspace": 0})
         fig.align_ylabels([ax1, ax2])
 
         # Set up per-instrument colours
-        colors = plt.rcParams['axes.prop_cycle'].by_key()['color']
+        colors = plt.rcParams["axes.prop_cycle"].by_key()["color"]
         inst_colors = {inst: colors[i % len(colors)] for i, inst in enumerate(self.unique_instruments)}
 
         # Plot observed data with error bars (gamma-corrected, coloured by instrument)
         for inst in self.unique_instruments:
-            mask = (self.instrument == inst)
-            ax1.errorbar(self.time[mask], vel_corrected[mask], yerr=self.velerr[mask],
-                        marker=".", markerfacecolor="white", color=inst_colors[inst], ecolor=inst_colors[inst],
-                        linestyle="None", markersize=8, zorder=6, label=inst)
+            mask = self.instrument == inst
+            ax1.errorbar(
+                self.time[mask],
+                vel_corrected[mask],
+                yerr=self.velerr[mask],
+                marker=".",
+                markerfacecolor="white",
+                color=inst_colors[inst],
+                ecolor=inst_colors[inst],
+                linestyle="None",
+                markersize=8,
+                zorder=6,
+                label=inst,
+            )
             # Jitter extension (faded, no label)
-            ax1.errorbar(self.time[mask], vel_corrected[mask], yerr=velerr_with_jit[mask],
-                        marker="None", ecolor=inst_colors[inst], linestyle="None",
-                        alpha=0.5, zorder=5)
+            ax1.errorbar(
+                self.time[mask],
+                vel_corrected[mask],
+                yerr=velerr_with_jit[mask],
+                marker="None",
+                ecolor=inst_colors[inst],
+                linestyle="None",
+                alpha=0.5,
+                zorder=5,
+            )
 
         # Plot mean model component
         ax1.plot(tsmooth, rv_mean_smooth, label="Mean Model (Planets + Trend)", color="red", zorder=3)
 
         # Plot GP component
         # (We add the trend component so that the planet and GP signals start at the same baseline/gamma RV)
-        ax1.plot(tsmooth, rv_gp_mean_smooth+rv_trend_smooth, color="blue", label='GP Component', zorder=2)
+        ax1.plot(tsmooth, rv_gp_mean_smooth + rv_trend_smooth, color="blue", label="GP Component", zorder=2)
 
         # Plot total model (Planet + GP)
-        ax1.plot(tsmooth, rv_total_smooth, label='Total Model (Planet + Trend + GP)', color="black", zorder=4)
+        ax1.plot(tsmooth, rv_total_smooth, label="Total Model (Planet + Trend + GP)", color="black", zorder=4)
 
         # Add 1-sigma uncertainty band around total model
-        ax1.fill_between(tsmooth, rv_total_smooth - rv_gp_std_smooth, rv_total_smooth + rv_gp_std_smooth,
-                        color='darkgrey', zorder=1)
+        ax1.fill_between(
+            tsmooth, rv_total_smooth - rv_gp_std_smooth, rv_total_smooth + rv_gp_std_smooth, color="darkgrey", zorder=1
+        )
 
         ax1.set_xlim(xlim if xlim is not None else (tsmooth[0], tsmooth[-1]))
         if ylim is not None:
@@ -4683,23 +5271,39 @@ class GPFitter(Fitter):
         legend = ax1.legend(loc="upper right")
         legend.set_zorder(7)
         # Remove x-axis labels from top plot
-        ax1.tick_params(axis='x', labelbottom=False, bottom=True, top=False, direction='in')
-        ax1.tick_params(axis='y', direction='in')
+        ax1.tick_params(axis="x", labelbottom=False, bottom=True, top=False, direction="in")
+        ax1.tick_params(axis="y", direction="in")
 
         # Set y-axis ticks automatically based on data range
         ax1.yaxis.set_major_locator(AutoLocator())
         ax1.yaxis.set_minor_locator(AutoMinorLocator())
-        ax1.tick_params(axis='y', which='minor', direction='in', length=3)
+        ax1.tick_params(axis="y", which="minor", direction="in", length=3)
 
         # Residuals subplot (coloured by instrument)
         for inst in self.unique_instruments:
-            mask = (self.instrument == inst)
-            ax2.errorbar(self.time[mask], residuals[mask], yerr=self.velerr[mask],
-                        marker=".", markerfacecolor="white", color=inst_colors[inst], ecolor=inst_colors[inst],
-                        linestyle="None", markersize=8, zorder=6)
-            ax2.errorbar(self.time[mask], residuals[mask], yerr=velerr_with_jit[mask],
-                        marker="None", ecolor=inst_colors[inst], linestyle="None",
-                        alpha=0.5, zorder=5)
+            mask = self.instrument == inst
+            ax2.errorbar(
+                self.time[mask],
+                residuals[mask],
+                yerr=self.velerr[mask],
+                marker=".",
+                markerfacecolor="white",
+                color=inst_colors[inst],
+                ecolor=inst_colors[inst],
+                linestyle="None",
+                markersize=8,
+                zorder=6,
+            )
+            ax2.errorbar(
+                self.time[mask],
+                residuals[mask],
+                yerr=velerr_with_jit[mask],
+                marker="None",
+                ecolor=inst_colors[inst],
+                linestyle="None",
+                alpha=0.5,
+                zorder=5,
+            )
 
         ax2.axhline(0, color="black", linestyle="--", zorder=2)
         ax2.set_xlim(res_xlim if res_xlim is not None else (xlim if xlim is not None else (tsmooth[0], tsmooth[-1])))
@@ -4715,21 +5319,35 @@ class GPFitter(Fitter):
             ax2.set_xlabel(xlabel)
         if ylabel_residuals:
             ax2.set_ylabel(ylabel_residuals)
-        ax2.tick_params(axis='x', direction='in')
-        ax2.tick_params(axis='y', direction='in')
-        ax2.tick_params(axis='x', top=True, labeltop=False)  # Add ticks on shared border
+        ax2.tick_params(axis="x", direction="in")
+        ax2.tick_params(axis="y", direction="in")
+        ax2.tick_params(axis="x", top=True, labeltop=False)  # Add ticks on shared border
 
         # Set y-axis ticks automatically based on residuals range
         ax2.yaxis.set_major_locator(AutoLocator())
         ax2.yaxis.set_minor_locator(AutoMinorLocator())
-        ax2.tick_params(axis='y', which='minor', direction='in', length=3)
+        ax2.tick_params(axis="y", which="minor", direction="in", length=3)
 
         if save:
             plt.savefig(fname=fname, dpi=dpi)
             print(f"Saved {fname}")
         plt.show()
 
-    def _plot_phase(self, planet_letter: str, params: dict[str, float], title: str | None = None, ylabel_main: str | None = "Radial velocity [m s$^{-1}$]", xlabel: str | None = "Orbital phase", ylabel_residuals: str | None = "Residuals [m s$^{-1}$]", ylim: tuple | None = None, res_ylim: tuple | None = None, save: bool = False, fname: str = "phase_plot.png", dpi: int = 100, n_smooth: int = 1000) -> None:
+    def _plot_phase(
+        self,
+        planet_letter: str,
+        params: dict[str, float],
+        title: str | None = None,
+        ylabel_main: str | None = "Radial velocity [m s$^{-1}$]",
+        xlabel: str | None = "Orbital phase",
+        ylabel_residuals: str | None = "Residuals [m s$^{-1}$]",
+        ylim: tuple | None = None,
+        res_ylim: tuple | None = None,
+        save: bool = False,
+        fname: str = "phase_plot.png",
+        dpi: int = 100,
+        n_smooth: int = 1000,
+    ) -> None:
         """Plot the phase-folded RV model for a single planet with the given parameters.
 
         Shared helper for plot_MAP_phase, plot_custom_phase and plot_best_sample_phase.
@@ -4767,9 +5385,9 @@ class GPFitter(Fitter):
         # Calculate per-instrument jitter for error bars
         velerr_with_jit = np.zeros_like(self.velerr)
         for inst in self.unique_instruments:
-            mask = (self.instrument == inst)
+            mask = self.instrument == inst
             jit = params[f"jit_{inst}"]
-            velerr_with_jit[mask] = np.sqrt(self.velerr[mask]**2 + jit**2)
+            velerr_with_jit[mask] = np.sqrt(self.velerr[mask] ** 2 + jit**2)
 
         # Get period and time of conjunction for this planet
         P = params[f"P_{planet_letter}"]
@@ -4786,7 +5404,9 @@ class GPFitter(Fitter):
             # Fall back to default parameterisation conversion
             planet_params = {par: params[f"{par}_{planet_letter}"] for par in self.parameterisation.pars}
             default_params = self.parameterisation.convert_pars_to_default_parameterisation(planet_params)
-            Tc = self.parameterisation.convert_tp_to_tc(default_params["Tp"], P, default_params["e"], default_params["w"])
+            Tc = self.parameterisation.convert_tp_to_tc(
+                default_params["Tp"], P, default_params["e"], default_params["w"]
+            )
 
         # Smooth model curve spanning exactly one orbital period centred on Tc,
         # so the phase-folded curve fills the full [-0.5, 0.5] range regardless
@@ -4808,7 +5428,7 @@ class GPFitter(Fitter):
         # Subtract per-instrument gamma offsets from data
         vel_corrected = self.vel.copy()
         for inst in self.unique_instruments:
-            mask = (self.instrument == inst)
+            mask = self.instrument == inst
             vel_corrected[mask] -= params[f"g_{inst}"]
 
         # Now we need to calculate all the other RV, that needs to be subtracted from the observed data
@@ -4836,9 +5456,9 @@ class GPFitter(Fitter):
         # Calculate per-instrument jitter for GP diagonal
         jit2_verr2 = np.zeros(len(self.time))
         for inst in self.unique_instruments:
-            mask = (self.instrument == inst)
+            mask = self.instrument == inst
             jit = params[f"jit_{inst}"]
-            jit2_verr2[mask] = self.velerr[mask]**2 + jit**2
+            jit2_verr2[mask] = self.velerr[mask] ** 2 + jit**2
 
         # Create GP conditioned on gamma-corrected residuals
         residuals_obs = vel_corrected - rv_mean_obs
@@ -4856,23 +5476,40 @@ class GPFitter(Fitter):
         instrument_sorted = self.instrument[inds]
 
         # Create figure with subplots (main plot + residuals)
-        fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(8, 5),
-                                      gridspec_kw={'height_ratios': [3, 1], 'hspace': 0})
+        fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(8, 5), gridspec_kw={"height_ratios": [3, 1], "hspace": 0})
         fig.align_ylabels([ax1, ax2])
 
         # Set up per-instrument colours
-        colors = plt.rcParams['axes.prop_cycle'].by_key()['color']
+        colors = plt.rcParams["axes.prop_cycle"].by_key()["color"]
         inst_colors = {inst: colors[i % len(colors)] for i, inst in enumerate(self.unique_instruments)}
 
         # Main phase plot (coloured by instrument)
         for inst in self.unique_instruments:
-            mask = (instrument_sorted == inst)
-            ax1.errorbar(t_fold_sorted[mask], data_minus_others_obs_sorted[mask], yerr=verr_sorted[mask],
-                        marker=".", markerfacecolor="white", linestyle="None", color=inst_colors[inst], ecolor=inst_colors[inst],
-                        markersize=8, zorder=4, label=inst)
+            mask = instrument_sorted == inst
+            ax1.errorbar(
+                t_fold_sorted[mask],
+                data_minus_others_obs_sorted[mask],
+                yerr=verr_sorted[mask],
+                marker=".",
+                markerfacecolor="white",
+                linestyle="None",
+                color=inst_colors[inst],
+                ecolor=inst_colors[inst],
+                markersize=8,
+                zorder=4,
+                label=inst,
+            )
             # Jitter extension (faded, no label)
-            ax1.errorbar(t_fold_sorted[mask], data_minus_others_obs_sorted[mask], yerr=velerr_with_jit_sorted[mask],
-                        marker="None", linestyle="None", ecolor=inst_colors[inst], alpha=0.5, zorder=3)
+            ax1.errorbar(
+                t_fold_sorted[mask],
+                data_minus_others_obs_sorted[mask],
+                yerr=velerr_with_jit_sorted[mask],
+                marker="None",
+                linestyle="None",
+                ecolor=inst_colors[inst],
+                alpha=0.5,
+                zorder=3,
+            )
 
         # Plot phase-folded model for this planet
         ax1.plot(tsmooth_fold_sorted, planet_rv_smooth_sorted, label="Planet Model", color="black", zorder=2)
@@ -4883,32 +5520,50 @@ class GPFitter(Fitter):
         ax1.legend(loc="upper right")
         if title:
             ax1.set_title(title)
-        ax1.tick_params(axis='x', labelbottom=False, bottom=True, top=False, direction='in')
-        ax1.tick_params(axis='y', direction='in')
+        ax1.tick_params(axis="x", labelbottom=False, bottom=True, top=False, direction="in")
+        ax1.tick_params(axis="y", direction="in")
 
         # Set y-axis ticks automatically based on phase data range
         ax1.yaxis.set_major_locator(AutoLocator())
         ax1.yaxis.set_minor_locator(AutoMinorLocator())
-        ax1.tick_params(axis='y', which='minor', direction='in', length=3)
+        ax1.tick_params(axis="y", which="minor", direction="in", length=3)
 
         # Annotate with planet info
         K_value = params[f"K_{planet_letter}"]
         P_label = param_key_to_latex(f"P_{planet_letter}")
         K_label = param_key_to_latex(f"K_{planet_letter}")
         s = f"Planet {planet_letter}\n{P_label}={P:.2f} d\n{K_label}={K_value:.2f} m/s"
-        ax1.annotate(s, xy=(0, 1), xycoords="axes fraction",
-                    xytext=(+0.5, -0.5), textcoords="offset fontsize", va="top")
+        ax1.annotate(
+            s, xy=(0, 1), xycoords="axes fraction", xytext=(+0.5, -0.5), textcoords="offset fontsize", va="top"
+        )
 
         # Residuals plot (phase-folded, coloured by instrument)
         residuals = data_minus_others_obs - planet_rv_obs
         residuals_sorted = residuals[inds]
         for inst in self.unique_instruments:
-            mask = (instrument_sorted == inst)
-            ax2.errorbar(t_fold_sorted[mask], residuals_sorted[mask], yerr=verr_sorted[mask],
-                        marker=".", markerfacecolor="white", linestyle="None", color=inst_colors[inst], ecolor=inst_colors[inst],
-                        markersize=8, zorder=4)
-            ax2.errorbar(t_fold_sorted[mask], residuals_sorted[mask], yerr=velerr_with_jit_sorted[mask],
-                        marker="None", linestyle="None", ecolor=inst_colors[inst], alpha=0.5, zorder=3)
+            mask = instrument_sorted == inst
+            ax2.errorbar(
+                t_fold_sorted[mask],
+                residuals_sorted[mask],
+                yerr=verr_sorted[mask],
+                marker=".",
+                markerfacecolor="white",
+                linestyle="None",
+                color=inst_colors[inst],
+                ecolor=inst_colors[inst],
+                markersize=8,
+                zorder=4,
+            )
+            ax2.errorbar(
+                t_fold_sorted[mask],
+                residuals_sorted[mask],
+                yerr=velerr_with_jit_sorted[mask],
+                marker="None",
+                linestyle="None",
+                ecolor=inst_colors[inst],
+                alpha=0.5,
+                zorder=3,
+            )
         ax2.axhline(0, color="k", linestyle="--", zorder=2)
         ax2.set_xlim(-0.5, 0.5)
         ax2.xaxis.set_major_locator(MultipleLocator(0.25))  # Set x-ticks every 0.25
@@ -4925,21 +5580,39 @@ class GPFitter(Fitter):
             ax2.set_xlabel(xlabel)
         if ylabel_residuals:
             ax2.set_ylabel(ylabel_residuals)
-        ax2.tick_params(axis='x', direction='in')
-        ax2.tick_params(axis='y', direction='in')
-        ax2.tick_params(axis='x', top=True, labeltop=False)
+        ax2.tick_params(axis="x", direction="in")
+        ax2.tick_params(axis="y", direction="in")
+        ax2.tick_params(axis="x", top=True, labeltop=False)
 
         # Set y-axis ticks automatically based on residuals range
         ax2.yaxis.set_major_locator(AutoLocator())
         ax2.yaxis.set_minor_locator(AutoMinorLocator())
-        ax2.tick_params(axis='y', which='minor', direction='in', length=3)
+        ax2.tick_params(axis="y", which="minor", direction="in", length=3)
 
         if save:
             plt.savefig(fname=fname, dpi=dpi)
             print(f"Saved {fname}")
         plt.show()
 
-    def plot_posterior_rv(self, discard_start: int = 0, discard_end: int = 0, thin: int = 1, show_CI: bool = True, n_smooth: int = 1000, title: str | None = "Posterior RV", ylabel_main: str | None = "Radial velocity [m s$^{-1}$]", xlabel: str | None = "Time [days]", ylabel_residuals: str | None = "Residuals [m s$^{-1}$]", xlim: tuple | None = None, ylim: tuple | None = None, res_xlim: tuple | None = None, res_ylim: tuple | None = None, save: bool = False, fname: str = "posterior_rv.png", dpi: int = 100) -> None:
+    def plot_posterior_rv(
+        self,
+        discard_start: int = 0,
+        discard_end: int = 0,
+        thin: int = 1,
+        show_CI: bool = True,
+        n_smooth: int = 1000,
+        title: str | None = "Posterior RV",
+        ylabel_main: str | None = "Radial velocity [m s$^{-1}$]",
+        xlabel: str | None = "Time [days]",
+        ylabel_residuals: str | None = "Residuals [m s$^{-1}$]",
+        xlim: tuple | None = None,
+        ylim: tuple | None = None,
+        res_xlim: tuple | None = None,
+        res_ylim: tuple | None = None,
+        save: bool = False,
+        fname: str = "posterior_rv.png",
+        dpi: int = 100,
+    ) -> None:
         """Plot the posterior GP RV model with uncertainty bands from MCMC samples.
 
         Calculates RV model predictions for each MCMC sample, then plots the median
@@ -5001,8 +5674,10 @@ class GPFitter(Fitter):
 
         # Report number of effective samples
         n_samples = len(next(iter(samples_dict.values())))
-        print(f"Processing {n_samples} effective samples "
-              f"(after discard_start={discard_start}, discard_end={discard_end}, thin={thin})")
+        print(
+            f"Processing {n_samples} effective samples "
+            f"(after discard_start={discard_start}, discard_end={discard_end}, thin={thin})"
+        )
 
         # Calculate all planets + trend RVs for both obs and smooth times
         rv_all_planets_trend_matrix_obs = np.zeros((n_samples, len(self.time)))
@@ -5011,20 +5686,28 @@ class GPFitter(Fitter):
         # Add all planets
         for planet_letter in self.planet_letters:
             print(f"Calculating planet {planet_letter} RV at {len(self.time)} observed times...")
-            rv_all_planets_trend_matrix_obs += self.calculate_rv_planet_from_samples(planet_letter, self.time, discard_start, discard_end, thin)
+            rv_all_planets_trend_matrix_obs += self.calculate_rv_planet_from_samples(
+                planet_letter, self.time, discard_start, discard_end, thin
+            )
             print(f"Calculating planet {planet_letter} RV at {len(tsmooth)} smooth times...")
-            rv_all_planets_trend_matrix_smooth += self.calculate_rv_planet_from_samples(planet_letter, tsmooth, discard_start, discard_end, thin)
+            rv_all_planets_trend_matrix_smooth += self.calculate_rv_planet_from_samples(
+                planet_letter, tsmooth, discard_start, discard_end, thin
+            )
 
         # Add trend
         print(f"Calculating trend RV at {len(self.time)} observed times...")
-        rv_all_planets_trend_matrix_obs += self.calculate_rv_trend_from_samples(self.time, discard_start, discard_end, thin)
+        rv_all_planets_trend_matrix_obs += self.calculate_rv_trend_from_samples(
+            self.time, discard_start, discard_end, thin
+        )
         print(f"Calculating trend RV at {len(tsmooth)} smooth times...")
-        rv_all_planets_trend_matrix_smooth += self.calculate_rv_trend_from_samples(tsmooth, discard_start, discard_end, thin)
+        rv_all_planets_trend_matrix_smooth += self.calculate_rv_trend_from_samples(
+            tsmooth, discard_start, discard_end, thin
+        )
 
         # Subtract per-instrument gamma offsets from data (using median gamma values)
         vel_corrected = self.vel.copy()
         for inst in self.unique_instruments:
-            mask = (self.instrument == inst)
+            mask = self.instrument == inst
             g_key = f"g_{inst}"
             if isinstance(params[g_key], np.ndarray):
                 vel_corrected[mask] -= np.median(params[g_key])
@@ -5051,13 +5734,13 @@ class GPFitter(Fitter):
             # Get per-instrument jitter values for this sample
             jit2_verr2 = np.zeros(len(self.time))
             for inst in self.unique_instruments:
-                mask = (self.instrument == inst)
+                mask = self.instrument == inst
                 jit_key = f"jit_{inst}"
                 if isinstance(params[jit_key], np.ndarray):
                     jit_value = params[jit_key][i]
                 else:
                     jit_value = params[jit_key]
-                jit2_verr2[mask] = self.velerr[mask]**2 + jit_value**2
+                jit2_verr2[mask] = self.velerr[mask] ** 2 + jit_value**2
 
             # Create GP once for this sample
             gp_obs = GaussianProcess(kernel=kernel, X=jnp.array(self.time), diag=jnp.array(jit2_verr2))
@@ -5084,37 +5767,63 @@ class GPFitter(Fitter):
         # Get per-instrument jitter for error bars (use median from samples)
         velerr_with_jit = np.zeros_like(self.velerr)
         for inst in self.unique_instruments:
-            mask = (self.instrument == inst)
+            mask = self.instrument == inst
             jit_key = f"jit_{inst}"
             if isinstance(params[jit_key], np.ndarray):
                 jit_median = np.median(params[jit_key])
             else:
                 jit_median = params[jit_key]
-            velerr_with_jit[mask] = np.sqrt(self.velerr[mask]**2 + jit_median**2)
+            velerr_with_jit[mask] = np.sqrt(self.velerr[mask] ** 2 + jit_median**2)
 
         # Create figure with subplots (same layout as Fitter)
-        fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(15, 5), gridspec_kw={'height_ratios': [3, 1], 'hspace': 0})
+        fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(15, 5), gridspec_kw={"height_ratios": [3, 1], "hspace": 0})
         fig.align_ylabels([ax1, ax2])
 
         # Set up per-instrument colours
-        colors = plt.rcParams['axes.prop_cycle'].by_key()['color']
+        colors = plt.rcParams["axes.prop_cycle"].by_key()["color"]
         inst_colors = {inst: colors[i % len(colors)] for i, inst in enumerate(self.unique_instruments)}
 
         # Main RV plot (gamma-corrected data, coloured by instrument)
         for inst in self.unique_instruments:
-            mask = (self.instrument == inst)
-            ax1.errorbar(self.time[mask], vel_corrected[mask], yerr=self.velerr[mask],
-                        marker=".", markerfacecolor="white", color=inst_colors[inst], ecolor=inst_colors[inst],
-                        linestyle="None", markersize=8, zorder=4, label=inst)
+            mask = self.instrument == inst
+            ax1.errorbar(
+                self.time[mask],
+                vel_corrected[mask],
+                yerr=self.velerr[mask],
+                marker=".",
+                markerfacecolor="white",
+                color=inst_colors[inst],
+                ecolor=inst_colors[inst],
+                linestyle="None",
+                markersize=8,
+                zorder=4,
+                label=inst,
+            )
             # Jitter extension (faded, no label)
-            ax1.errorbar(self.time[mask], vel_corrected[mask], yerr=velerr_with_jit[mask],
-                        marker="None", ecolor=inst_colors[inst], linestyle="None",
-                        alpha=0.5, zorder=3)
+            ax1.errorbar(
+                self.time[mask],
+                vel_corrected[mask],
+                yerr=velerr_with_jit[mask],
+                marker="None",
+                ecolor=inst_colors[inst],
+                linestyle="None",
+                alpha=0.5,
+                zorder=3,
+            )
 
         # Plot median model and uncertainty
         ax1.plot(tsmooth, rv_percentiles_smooth[1], label="Model (Mean + GP)", color="black", zorder=2)
         if show_CI:
-            ax1.fill_between(tsmooth, rv_percentiles_smooth[0], rv_percentiles_smooth[2], color="tab:gray", alpha=0.3, edgecolor="none", label="68.3% CI", zorder=1)
+            ax1.fill_between(
+                tsmooth,
+                rv_percentiles_smooth[0],
+                rv_percentiles_smooth[2],
+                color="tab:gray",
+                alpha=0.3,
+                edgecolor="none",
+                label="68.3% CI",
+                zorder=1,
+            )
 
         ax1.set_xlim(xlim if xlim is not None else (tsmooth[0], tsmooth[-1]))
         if ylabel_main:
@@ -5122,23 +5831,39 @@ class GPFitter(Fitter):
         if title:
             ax1.set_title(title)
         ax1.legend(loc="upper right")
-        ax1.tick_params(axis='x', labelbottom=False, bottom=True, top=False, direction='in')
-        ax1.tick_params(axis='y', direction='in')
+        ax1.tick_params(axis="x", labelbottom=False, bottom=True, top=False, direction="in")
+        ax1.tick_params(axis="y", direction="in")
 
         # Set y-axis ticks
         ax1.yaxis.set_major_locator(AutoLocator())
         ax1.yaxis.set_minor_locator(AutoMinorLocator())
-        ax1.tick_params(axis='y', which='minor', direction='in', length=3)
+        ax1.tick_params(axis="y", which="minor", direction="in", length=3)
 
         # Residuals plot (coloured by instrument)
         for inst in self.unique_instruments:
-            mask = (self.instrument == inst)
-            ax2.errorbar(self.time[mask], residuals[mask], yerr=self.velerr[mask],
-                        marker=".", markerfacecolor="white", color=inst_colors[inst], ecolor=inst_colors[inst],
-                        linestyle="None", markersize=8, zorder=4)
-            ax2.errorbar(self.time[mask], residuals[mask], yerr=velerr_with_jit[mask],
-                        marker="None", ecolor=inst_colors[inst], linestyle="None",
-                        alpha=0.5, zorder=3)
+            mask = self.instrument == inst
+            ax2.errorbar(
+                self.time[mask],
+                residuals[mask],
+                yerr=self.velerr[mask],
+                marker=".",
+                markerfacecolor="white",
+                color=inst_colors[inst],
+                ecolor=inst_colors[inst],
+                linestyle="None",
+                markersize=8,
+                zorder=4,
+            )
+            ax2.errorbar(
+                self.time[mask],
+                residuals[mask],
+                yerr=velerr_with_jit[mask],
+                marker="None",
+                ecolor=inst_colors[inst],
+                linestyle="None",
+                alpha=0.5,
+                zorder=3,
+            )
         ax2.axhline(0, color="k", linestyle="--", zorder=2)
         ax2.set_xlim(res_xlim if res_xlim is not None else (xlim if xlim is not None else (tsmooth[0], tsmooth[-1])))
 
@@ -5154,21 +5879,39 @@ class GPFitter(Fitter):
             ax2.set_xlabel(xlabel)
         if ylabel_residuals:
             ax2.set_ylabel(ylabel_residuals)
-        ax2.tick_params(axis='x', direction='in')
-        ax2.tick_params(axis='y', direction='in')
-        ax2.tick_params(axis='x', top=True, labeltop=False)
+        ax2.tick_params(axis="x", direction="in")
+        ax2.tick_params(axis="y", direction="in")
+        ax2.tick_params(axis="x", top=True, labeltop=False)
 
         # Set y-axis ticks
         ax2.yaxis.set_major_locator(AutoLocator())
         ax2.yaxis.set_minor_locator(AutoMinorLocator())
-        ax2.tick_params(axis='y', which='minor', direction='in', length=3)
+        ax2.tick_params(axis="y", which="minor", direction="in", length=3)
 
         if save:
             plt.savefig(fname=fname, dpi=dpi)
             print(f"Saved {fname}")
         plt.show()
 
-    def plot_posterior_phase(self, planet_letter: str, discard_start: int = 0, discard_end: int = 0, thin: int = 1, show_CI: bool = True, freeze_params: dict[str, float | None] | None = None, n_smooth: int = 1000, title: str | None = "Posterior Phase Plot - Planet {planet_letter}", ylabel_main: str | None = "Radial velocity [m s$^{-1}$]", xlabel: str | None = "Orbital phase", ylabel_residuals: str | None = "Residuals [m s$^{-1}$]", ylim: tuple | None = None, res_ylim: tuple | None = None, save: bool = False, fname: str = "posterior_phase.png", dpi: int = 100) -> None:
+    def plot_posterior_phase(
+        self,
+        planet_letter: str,
+        discard_start: int = 0,
+        discard_end: int = 0,
+        thin: int = 1,
+        show_CI: bool = True,
+        freeze_params: dict[str, float | None] | None = None,
+        n_smooth: int = 1000,
+        title: str | None = "Posterior Phase Plot - Planet {planet_letter}",
+        ylabel_main: str | None = "Radial velocity [m s$^{-1}$]",
+        xlabel: str | None = "Orbital phase",
+        ylabel_residuals: str | None = "Residuals [m s$^{-1}$]",
+        ylim: tuple | None = None,
+        res_ylim: tuple | None = None,
+        save: bool = False,
+        fname: str = "posterior_phase.png",
+        dpi: int = 100,
+    ) -> None:
         """Plot phase-folded GP RV model with uncertainty bands from MCMC samples.
 
         Calculates phase-folded planetary signal with uncertainty bands calculated
@@ -5244,9 +5987,11 @@ class GPFitter(Fitter):
 
         # Resolve any frozen parameter values (None -> posterior median) up front,
         # so the fold reference and the per-sample RV calls stay consistent.
-        resolved_freeze = self._resolve_freeze_params(freeze_params, discard_start=discard_start, discard_end=discard_end, thin=thin, planet_letter=planet_letter)
+        resolved_freeze = self._resolve_freeze_params(
+            freeze_params, discard_start=discard_start, discard_end=discard_end, thin=thin, planet_letter=planet_letter
+        )
 
-        fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(8, 5), gridspec_kw={'height_ratios': [3, 1], 'hspace': 0})
+        fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(8, 5), gridspec_kw={"height_ratios": [3, 1], "hspace": 0})
         fig.align_ylabels([ax1, ax2])
 
         # Get samples for free parameters and combine with fixed values
@@ -5256,24 +6001,26 @@ class GPFitter(Fitter):
 
         # Report number of effective samples
         n_samples = len(next(iter(samples_dict.values())))
-        print(f"Processing {n_samples} effective samples "
-              f"(after discard_start={discard_start}, discard_end={discard_end}, thin={thin})")
+        print(
+            f"Processing {n_samples} effective samples "
+            f"(after discard_start={discard_start}, discard_end={discard_end}, thin={thin})"
+        )
 
         # Get per-instrument jitter for error bars (use median from samples)
         velerr_with_jit = np.zeros_like(self.velerr)
         for inst in self.unique_instruments:
-            mask = (self.instrument == inst)
+            mask = self.instrument == inst
             jit_key = f"jit_{inst}"
             if isinstance(params[jit_key], np.ndarray):
                 jit_median = np.median(params[jit_key])
             else:
                 jit_median = params[jit_key]
-            velerr_with_jit[mask] = np.sqrt(self.velerr[mask]**2 + jit_median**2)
+            velerr_with_jit[mask] = np.sqrt(self.velerr[mask] ** 2 + jit_median**2)
 
         # Subtract per-instrument gamma offsets from data (using median gamma values)
         vel_corrected = self.vel.copy()
         for inst in self.unique_instruments:
-            mask = (self.instrument == inst)
+            mask = self.instrument == inst
             g_key = f"g_{inst}"
             if isinstance(params[g_key], np.ndarray):
                 vel_corrected[mask] -= np.median(params[g_key])
@@ -5300,7 +6047,9 @@ class GPFitter(Fitter):
         else:
             # Fall back to default parameterisation conversion (as it has P, e, w and Tp, so we can definitely get Tc)
             default_params = self.parameterisation.convert_pars_to_default_parameterisation(planet_params)
-            _Tc = self.parameterisation.convert_tp_to_tc(default_params["Tp"], _P, default_params["e"], default_params["w"])
+            _Tc = self.parameterisation.convert_tp_to_tc(
+                default_params["Tp"], _P, default_params["e"], default_params["w"]
+            )
 
         # just for the folding, take the median value of the P and Tc samples
         # (a frozen parameter is a scalar, so np.median returns it unchanged)
@@ -5330,10 +6079,10 @@ class GPFitter(Fitter):
         # 8) plot: that's our datapoints for this plot.
         # 9) overplot: (also, overplot the errorbars caused by adding (median jitter) in quadrature too)
         # 10) Planet RV model curve:
-            # for each sample: take planetary params, calculate RV (so we get matrix n_samples by n_obs)
-            # take percentiles of this matrix, plot median and 16th-84th percentile band
+        # for each sample: take planetary params, calculate RV (so we get matrix n_samples by n_obs)
+        # take percentiles of this matrix, plot median and 16th-84th percentile band
         # 11) Residuals panel
-           # subtract planet (only) RV obs, from the matrix data - (other planets + trend + GP mean)
+        # subtract planet (only) RV obs, from the matrix data - (other planets + trend + GP mean)
 
         # freeze_params is resolved (and any warning emitted) once above; pass the
         # resolved dict straight to the worker so the repeated per-planet calls
@@ -5341,16 +6090,22 @@ class GPFitter(Fitter):
         # on residuals built from these (frozen) planet RVs, so it stays consistent.
         # 1) Calculate this planet's RVs at obs times and at smooth times
         print(f"Calculating planet {planet_letter} RV at {len(self.time)} observed times...")
-        rv_this_planet_matrix_obs = self._calculate_rv_planet_from_samples(planet_letter, self.time, discard_start, discard_end, thin, resolved_freeze=resolved_freeze)
+        rv_this_planet_matrix_obs = self._calculate_rv_planet_from_samples(
+            planet_letter, self.time, discard_start, discard_end, thin, resolved_freeze=resolved_freeze
+        )
         print(f"Calculating planet {planet_letter} RV at {len(tsmooth)} smooth times...")
-        rv_this_planet_matrix_smooth = self._calculate_rv_planet_from_samples(planet_letter, tsmooth, discard_start, discard_end, thin, resolved_freeze=resolved_freeze)
+        rv_this_planet_matrix_smooth = self._calculate_rv_planet_from_samples(
+            planet_letter, tsmooth, discard_start, discard_end, thin, resolved_freeze=resolved_freeze
+        )
 
         # 2) Calculate all the other planets' RVs at obs times
         rv_other_planets_matrix_obs = np.zeros((rv_this_planet_matrix_obs.shape[0], len(self.time)))
         for other_letter in self.planet_letters:
             if other_letter != planet_letter:
                 print(f"Calculating planet {other_letter} RV at {len(self.time)} observed times...")
-                rv_other_planets_matrix_obs += self._calculate_rv_planet_from_samples(other_letter, self.time, discard_start, discard_end, thin, resolved_freeze=resolved_freeze)
+                rv_other_planets_matrix_obs += self._calculate_rv_planet_from_samples(
+                    other_letter, self.time, discard_start, discard_end, thin, resolved_freeze=resolved_freeze
+                )
 
         # 3) Calculate trend at obs times
         print(f"Calculating trend RV at {len(self.time)} observed times...")
@@ -5383,13 +6138,13 @@ class GPFitter(Fitter):
             # Get per-instrument jitter values for this sample
             jit2_verr2 = np.zeros(len(self.time))
             for inst in self.unique_instruments:
-                mask = (self.instrument == inst)
+                mask = self.instrument == inst
                 jit_key = f"jit_{inst}"
                 if isinstance(params[jit_key], np.ndarray):
                     jit_value = params[jit_key][i]
                 else:
                     jit_value = params[jit_key]
-                jit2_verr2[mask] = self.velerr[mask]**2 + jit_value**2
+                jit2_verr2[mask] = self.velerr[mask] ** 2 + jit_value**2
             # Create GP conditioned on residuals for this sample
             gp_obs = GaussianProcess(kernel=kernel, X=jnp.array(self.time), diag=jnp.array(jit2_verr2))
             _, gp_cond = gp_obs.condition(y=jnp.array(residuals_matrix_obs[i]), X_test=jnp.array(self.time))
@@ -5412,29 +6167,56 @@ class GPFitter(Fitter):
         velerr_with_jit_sorted = velerr_with_jit[inds]
 
         # Set up per-instrument colours
-        colors = plt.rcParams['axes.prop_cycle'].by_key()['color']
+        colors = plt.rcParams["axes.prop_cycle"].by_key()["color"]
         inst_colors = {inst: colors[i % len(colors)] for i, inst in enumerate(self.unique_instruments)}
 
         # Now we can plot the data (coloured by instrument)
         for inst in self.unique_instruments:
-            mask = (instrument_sorted == inst)
-            ax1.errorbar(t_fold_sorted[mask], data_minus_others_folded[mask], yerr=verr_sorted[mask],
-                        marker=".", markerfacecolor="white", linestyle="None", color=inst_colors[inst], ecolor=inst_colors[inst],
-                        markersize=8, zorder=4, label=inst)
+            mask = instrument_sorted == inst
+            ax1.errorbar(
+                t_fold_sorted[mask],
+                data_minus_others_folded[mask],
+                yerr=verr_sorted[mask],
+                marker=".",
+                markerfacecolor="white",
+                linestyle="None",
+                color=inst_colors[inst],
+                ecolor=inst_colors[inst],
+                markersize=8,
+                zorder=4,
+                label=inst,
+            )
             # 9) overplot the errorbars with jitter (faded, no label)
-            ax1.errorbar(t_fold_sorted[mask], data_minus_others_folded[mask], yerr=velerr_with_jit_sorted[mask],
-                        marker="None", linestyle="None", ecolor=inst_colors[inst], alpha=0.5, zorder=3)
-
+            ax1.errorbar(
+                t_fold_sorted[mask],
+                data_minus_others_folded[mask],
+                yerr=velerr_with_jit_sorted[mask],
+                marker="None",
+                linestyle="None",
+                ecolor=inst_colors[inst],
+                alpha=0.5,
+                zorder=3,
+            )
 
         # 10)  Planet RV model curve:
         # for each sample: take planetary params, calculate RV (so we get matrix n_samples by n_obs)
         # take percentiles of this matrix, plot median and (optionaly) the 68.3% interval band
         rv_planet_smooth_percs = np.percentile(rv_this_planet_matrix_smooth, [15.85, 50, 84.15], axis=0)
 
-        ax1.plot(tsmooth_fold_sorted, rv_planet_smooth_percs[1][smooth_inds], color="black", label="Planet Model", zorder=2)
+        ax1.plot(
+            tsmooth_fold_sorted, rv_planet_smooth_percs[1][smooth_inds], color="black", label="Planet Model", zorder=2
+        )
         if show_CI:
-            ax1.fill_between(tsmooth_fold_sorted, rv_planet_smooth_percs[0][smooth_inds], rv_planet_smooth_percs[2][smooth_inds],
-                            color="tab:gray", alpha=0.3, edgecolor="none", label="68.3% CI", zorder=1)
+            ax1.fill_between(
+                tsmooth_fold_sorted,
+                rv_planet_smooth_percs[0][smooth_inds],
+                rv_planet_smooth_percs[2][smooth_inds],
+                color="tab:gray",
+                alpha=0.3,
+                edgecolor="none",
+                label="68.3% CI",
+                zorder=1,
+            )
 
         # 11) Residuals panel
         residuals = data_minus_others - np.median(rv_this_planet_matrix_obs, axis=0)
@@ -5442,12 +6224,29 @@ class GPFitter(Fitter):
 
         ax2.axhline(0, color="k", linestyle="--", zorder=2)
         for inst in self.unique_instruments:
-            mask = (instrument_sorted == inst)
-            ax2.errorbar(t_fold_sorted[mask], residuals_sorted[mask], yerr=verr_sorted[mask],
-                        marker=".", markerfacecolor="white", linestyle="None", color=inst_colors[inst], ecolor=inst_colors[inst],
-                        markersize=8, zorder=4)
-            ax2.errorbar(t_fold_sorted[mask], residuals_sorted[mask], yerr=velerr_with_jit_sorted[mask],
-                        marker="None", linestyle="None", ecolor=inst_colors[inst], alpha=0.5, zorder=3)
+            mask = instrument_sorted == inst
+            ax2.errorbar(
+                t_fold_sorted[mask],
+                residuals_sorted[mask],
+                yerr=verr_sorted[mask],
+                marker=".",
+                markerfacecolor="white",
+                linestyle="None",
+                color=inst_colors[inst],
+                ecolor=inst_colors[inst],
+                markersize=8,
+                zorder=4,
+            )
+            ax2.errorbar(
+                t_fold_sorted[mask],
+                residuals_sorted[mask],
+                yerr=velerr_with_jit_sorted[mask],
+                marker="None",
+                linestyle="None",
+                ecolor=inst_colors[inst],
+                alpha=0.5,
+                zorder=3,
+            )
 
         ax1.set_xlim(-0.5, 0.5)
         ax1.xaxis.set_major_locator(MultipleLocator(0.25))  # Set x-ticks every 0.25
@@ -5457,11 +6256,11 @@ class GPFitter(Fitter):
             # str.replace, not str.format, so LaTeX braces are left alone
             ax1.set_title(title.replace("{planet_letter}", planet_letter))
         ax1.legend(loc="upper right")
-        ax1.tick_params(axis='x', labelbottom=False, bottom=True, top=False, direction='in')
-        ax1.tick_params(axis='y', direction='in')
+        ax1.tick_params(axis="x", labelbottom=False, bottom=True, top=False, direction="in")
+        ax1.tick_params(axis="y", direction="in")
         ax1.yaxis.set_major_locator(AutoLocator())
         ax1.yaxis.set_minor_locator(AutoMinorLocator())
-        ax1.tick_params(axis='y', which='minor', direction='in', length=3)
+        ax1.tick_params(axis="y", which="minor", direction="in", length=3)
 
         ax2.set_xlim(-0.5, 0.5)
         ax2.xaxis.set_major_locator(MultipleLocator(0.25))  # Set x-ticks every 0.25
@@ -5477,21 +6276,30 @@ class GPFitter(Fitter):
             ax2.set_xlabel(xlabel)
         if ylabel_residuals:
             ax2.set_ylabel(ylabel_residuals)
-        ax2.tick_params(axis='x', direction='in')
-        ax2.tick_params(axis='y', direction='in')
-        ax2.tick_params(axis='x', top=True, labeltop=False)
+        ax2.tick_params(axis="x", direction="in")
+        ax2.tick_params(axis="y", direction="in")
+        ax2.tick_params(axis="x", top=True, labeltop=False)
 
         # Set y-axis ticks
         ax2.yaxis.set_major_locator(AutoLocator())
         ax2.yaxis.set_minor_locator(AutoMinorLocator())
-        ax2.tick_params(axis='y', which='minor', direction='in', length=3)
+        ax2.tick_params(axis="y", which="minor", direction="in", length=3)
 
         if save:
             plt.savefig(fname=fname, dpi=dpi)
             print(f"Saved {fname}")
         plt.show()
 
-    def calculate_rv_planet_from_samples(self, planet_letter: str, times: np.ndarray, discard_start: int = 0, discard_end: int = 0, thin: int = 1, progress: bool = True, freeze_params: dict[str, float | None] | None = None) -> np.ndarray:
+    def calculate_rv_planet_from_samples(
+        self,
+        planet_letter: str,
+        times: np.ndarray,
+        discard_start: int = 0,
+        discard_end: int = 0,
+        thin: int = 1,
+        progress: bool = True,
+        freeze_params: dict[str, float | None] | None = None,
+    ) -> np.ndarray:
         """Calculate planetary RV for each MCMC sample.
 
         This calculates RV(params_i) for each MCMC sample i, preserving
@@ -5531,10 +6339,29 @@ class GPFitter(Fitter):
         """
         self._require_mcmc_run()  # Check that MCMC has been run first
 
-        resolved_freeze = self._resolve_freeze_params(freeze_params, discard_start=discard_start, discard_end=discard_end, thin=thin, planet_letter=planet_letter)
-        return self._calculate_rv_planet_from_samples(planet_letter, times, discard_start=discard_start, discard_end=discard_end, thin=thin, progress=progress, resolved_freeze=resolved_freeze)
+        resolved_freeze = self._resolve_freeze_params(
+            freeze_params, discard_start=discard_start, discard_end=discard_end, thin=thin, planet_letter=planet_letter
+        )
+        return self._calculate_rv_planet_from_samples(
+            planet_letter,
+            times,
+            discard_start=discard_start,
+            discard_end=discard_end,
+            thin=thin,
+            progress=progress,
+            resolved_freeze=resolved_freeze,
+        )
 
-    def _calculate_rv_planet_from_samples(self, planet_letter: str, times: np.ndarray, discard_start: int = 0, discard_end: int = 0, thin: int = 1, progress: bool = True, resolved_freeze: dict[str, float] | None = None) -> np.ndarray:
+    def _calculate_rv_planet_from_samples(
+        self,
+        planet_letter: str,
+        times: np.ndarray,
+        discard_start: int = 0,
+        discard_end: int = 0,
+        thin: int = 1,
+        progress: bool = True,
+        resolved_freeze: dict[str, float] | None = None,
+    ) -> np.ndarray:
         """Per-sample planet RV, applying an already-resolved freeze override.
 
         Internal worker for `calculate_rv_planet_from_samples`. ``resolved_freeze``
@@ -5547,7 +6374,12 @@ class GPFitter(Fitter):
         samples = self.get_samples_np(discard_start=discard_start, discard_end=discard_end, thin=thin, flat=True)
         planet_rvs = np.zeros((len(samples), len(times)))
 
-        iterator = tqdm(enumerate(samples), total=len(samples), disable=not progress, desc=f"Calculating planet {planet_letter} RV from samples")
+        iterator = tqdm(
+            enumerate(samples),
+            total=len(samples),
+            disable=not progress,
+            desc=f"Calculating planet {planet_letter} RV from samples",
+        )
         for i, combined_sample in iterator:
             # Build complete params dict for this sample
             params = self.build_params_dict(combined_sample)
@@ -5561,7 +6393,9 @@ class GPFitter(Fitter):
 
         return planet_rvs
 
-    def calculate_rv_trend_from_samples(self, times: np.ndarray, discard_start: int = 0, discard_end: int = 0, thin: int = 1, progress: bool = True) -> np.ndarray:
+    def calculate_rv_trend_from_samples(
+        self, times: np.ndarray, discard_start: int = 0, discard_end: int = 0, thin: int = 1, progress: bool = True
+    ) -> np.ndarray:
         """Calculate trend RV for each MCMC sample.
 
         This calculates RV_trend(params_i) for each MCMC sample i, preserving
@@ -5596,7 +6430,9 @@ class GPFitter(Fitter):
         samples = self.get_samples_np(discard_start=discard_start, discard_end=discard_end, thin=thin, flat=True)
         trend_rvs = np.zeros((len(samples), len(times)))
 
-        iterator = tqdm(enumerate(samples), total=len(samples), disable=not progress, desc="Calculating trend RV from samples")
+        iterator = tqdm(
+            enumerate(samples), total=len(samples), disable=not progress, desc="Calculating trend RV from samples"
+        )
         for i, combined_sample in iterator:
             # Build complete params dict for this sample
             params = self.build_params_dict(combined_sample)
@@ -5606,7 +6442,9 @@ class GPFitter(Fitter):
 
         return trend_rvs
 
-    def calculate_rv_gp_from_samples(self, times: np.ndarray, discard_start: int = 0, discard_end: int = 0, thin: int = 1, progress: bool = True) -> np.ndarray:
+    def calculate_rv_gp_from_samples(
+        self, times: np.ndarray, discard_start: int = 0, discard_end: int = 0, thin: int = 1, progress: bool = True
+    ) -> np.ndarray:
         """Calculate GP component for each MCMC sample.
 
         This calculates the GP mean at the specified times for each MCMC sample,
@@ -5645,11 +6483,17 @@ class GPFitter(Fitter):
 
         # Pre-calculate mean RV (Trend + Planets) at data times for all samples
         # These are used to condition the GP
-        mean_rv_at_data = self.calculate_rv_trend_from_samples(self.time, discard_start, discard_end, thin, progress=progress)
+        mean_rv_at_data = self.calculate_rv_trend_from_samples(
+            self.time, discard_start, discard_end, thin, progress=progress
+        )
         for planet_letter in self.planet_letters:
-            mean_rv_at_data += self.calculate_rv_planet_from_samples(planet_letter, self.time, discard_start, discard_end, thin, progress=progress)
+            mean_rv_at_data += self.calculate_rv_planet_from_samples(
+                planet_letter, self.time, discard_start, discard_end, thin, progress=progress
+            )
 
-        iterator = tqdm(enumerate(samples), total=len(samples), disable=not progress, desc="Calculating GP from samples")
+        iterator = tqdm(
+            enumerate(samples), total=len(samples), disable=not progress, desc="Calculating GP from samples"
+        )
         for i, combined_sample in iterator:
             # Build complete params dict for this sample
             params = self.build_params_dict(combined_sample)
@@ -5659,7 +6503,9 @@ class GPFitter(Fitter):
 
         return gp_components
 
-    def calculate_rv_total_from_samples(self, times: np.ndarray, discard_start: int = 0, discard_end: int = 0, thin: int = 1, progress: bool = True) -> np.ndarray:
+    def calculate_rv_total_from_samples(
+        self, times: np.ndarray, discard_start: int = 0, discard_end: int = 0, thin: int = 1, progress: bool = True
+    ) -> np.ndarray:
         """Calculate total RV (planets + trend + GP) for each MCMC sample.
 
         This calculates RV_total(params_i) for each MCMC sample i, preserving
@@ -5692,10 +6538,14 @@ class GPFitter(Fitter):
         self._require_mcmc_run()  # Check that MCMC has been run first
 
         # Calculate trend + planets at requested times (for output)
-        total_rvs = super().calculate_rv_total_from_samples(times=times, discard_start=discard_start, discard_end=discard_end, thin=thin, progress=progress)
+        total_rvs = super().calculate_rv_total_from_samples(
+            times=times, discard_start=discard_start, discard_end=discard_end, thin=thin, progress=progress
+        )
 
         # Calculate the GP component (conditioned on residuals from mean_rv_at_data)
-        gp_rvs = self.calculate_rv_gp_from_samples(times=times, discard_start=discard_start, discard_end=discard_end, thin=thin, progress=progress)
+        gp_rvs = self.calculate_rv_gp_from_samples(
+            times=times, discard_start=discard_start, discard_end=discard_end, thin=thin, progress=progress
+        )
 
         # Add the GP component
         total_rvs += gp_rvs
@@ -5738,9 +6588,9 @@ class GPFitter(Fitter):
         kernel = self.gp_kernel.build_kernel(params)
         jit2_verr2 = np.zeros(len(self.time))
         for inst in self.unique_instruments:
-            mask = (self.instrument == inst)
+            mask = self.instrument == inst
             jit = params[f"jit_{inst}"]
-            jit2_verr2[mask] = self.velerr[mask]**2 + jit**2
+            jit2_verr2[mask] = self.velerr[mask] ** 2 + jit**2
         gp = GaussianProcess(kernel=kernel, X=jnp.array(self.time), diag=jnp.array(jit2_verr2))
 
         # Calculate mean RV (Trend + Planets) at data times
@@ -5751,7 +6601,7 @@ class GPFitter(Fitter):
         # Subtract per-instrument gamma from data before calculating residuals
         vel_corrected = self.vel.copy()
         for inst in self.unique_instruments:
-            mask = (self.instrument == inst)
+            mask = self.instrument == inst
             vel_corrected[mask] -= params[f"g_{inst}"]
 
         # Calculate residuals for conditioning (gamma-corrected)
@@ -5957,7 +6807,7 @@ class GPLogLikelihood(LogLikelihood):
         time_array: jnp.ndarray,
         vel_array: jnp.ndarray,
         verr_squared_array: jnp.ndarray,
-        mean_model: jnp.ndarray
+        mean_model: jnp.ndarray,
     ) -> float:
         """JIT-compiled GP log likelihood computation.
 
@@ -6007,5 +6857,5 @@ class GPLogLikelihood(LogLikelihood):
             time_array=self.jax_time,
             vel_array=self.jax_vel,
             verr_squared_array=velerr_jit_squared,
-            mean_model=mean_model
+            mean_model=mean_model,
         )

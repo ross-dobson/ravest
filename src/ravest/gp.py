@@ -1,4 +1,5 @@
 """Gaussian Process kernel management for radial velocity fitting."""
+
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 
@@ -149,11 +150,11 @@ _KERNELS: dict[str, _KernelEntry] = {
     "Periodic": _KernelEntry(("gp_A", "gp_P", "gp_lambda_p"), _build_periodic),
     "Quasiperiodic": _KernelEntry(("gp_A", "gp_P", "gp_lambda_e", "gp_lambda_p"), _build_quasiperiodic),
     "QPCosine": _KernelEntry(("gp_A", "gp_P", "gp_lambda_e", "gp_lambda_p", "gp_f"), _build_qpcosine),
-    "CeleriteQP_QuasiSeparable": _KernelEntry(("gp_A", "gp_P", "gp_lambda", "gp_C"),
-                                              _build_celerite_qp_quasiseparable),
+    "CeleriteQP_QuasiSeparable": _KernelEntry(("gp_A", "gp_P", "gp_lambda", "gp_C"), _build_celerite_qp_quasiseparable),
     "SHO_QuasiSeparable": _KernelEntry(("gp_A", "gp_rho", "gp_Q"), _build_sho_quasiseparable),
-    "DoubleSHO_QuasiSeparable": _KernelEntry(("gp_A", "gp_P", "gp_Q0", "gp_dQ", "gp_f"),
-                                             _build_double_sho_quasiseparable),
+    "DoubleSHO_QuasiSeparable": _KernelEntry(
+        ("gp_A", "gp_P", "gp_Q0", "gp_dQ", "gp_f"), _build_double_sho_quasiseparable
+    ),
 }
 SUPPORTED_KERNELS = list(_KERNELS)
 
@@ -428,8 +429,7 @@ class GPKernel:
             If kernel_type is not supported
         """
         if kernel_type not in _KERNELS:
-            raise ValueError(f"Unsupported kernel type: {kernel_type}. "
-                             f"Supported kernels: {SUPPORTED_KERNELS}")
+            raise ValueError(f"Unsupported kernel type: {kernel_type}. Supported kernels: {SUPPORTED_KERNELS}")
         self._kernel_type = kernel_type
 
     @property

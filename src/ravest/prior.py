@@ -1,9 +1,20 @@
 """Prior probability distributions for Bayesian fitting."""
+
 import numpy as np
 from scipy.special import gammaln, logsumexp, xlog1py, xlogy
 from scipy.stats import halfnorm, rayleigh, truncnorm
 
-PRIOR_FUNCTIONS = ["Uniform", "EccentricityUniform", "Normal", "TruncatedNormal", "HalfNormal", "Rayleigh", "VanEylen19Mixture", "Beta"]
+PRIOR_FUNCTIONS = [
+    "Uniform",
+    "EccentricityUniform",
+    "Normal",
+    "TruncatedNormal",
+    "HalfNormal",
+    "Rayleigh",
+    "VanEylen19Mixture",
+    "Beta",
+]
+
 
 class Uniform:
     r"""Log of uniform prior distribution, with closed (inclusive) interval [a,b].
@@ -152,7 +163,7 @@ class Normal:
             raise ValueError(f"Standard deviation must be positive, got {std}")
         self.mean = mean
         self.std = std
-        self._log_norm_const = 0.5 * np.log((self.std**2)*2.*np.pi)
+        self._log_norm_const = 0.5 * np.log((self.std**2) * 2.0 * np.pi)
 
     def __call__(self, value: float) -> float:
         """Calculate log Normal prior probability.
@@ -167,8 +178,7 @@ class Normal:
         float
             Log prior probability
         """
-        return -0.5 * ((value - self.mean) / self.std)**2 - self._log_norm_const
-
+        return -0.5 * ((value - self.mean) / self.std) ** 2 - self._log_norm_const
 
     def __repr__(self) -> str:
         return f"Normal(mean={self.mean}, std={self.std})"

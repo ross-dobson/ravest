@@ -1,12 +1,15 @@
 """Parameter handling and orbital parameterisation conversions."""
+
 import numpy as np
 
-ALLOWED_PARAMETERISATIONS = ["P K e w Tp",   # default - the one used in Keplerian RV equation
-                             "P K e w Tc",
-                             # "P K ecosw esinw Tp",  # DISABLED, LIKELY TO BE REMOVED
-                             # "P K ecosw esinw Tc",  # DISABLED, LIKELY TO BE REMOVED
-                             "P K secosw sesinw Tp",
-                             "P K secosw sesinw Tc"]
+ALLOWED_PARAMETERISATIONS = [
+    "P K e w Tp",  # default - the one used in Keplerian RV equation
+    "P K e w Tc",
+    # "P K ecosw esinw Tp",  # DISABLED, LIKELY TO BE REMOVED
+    # "P K ecosw esinw Tc",  # DISABLED, LIKELY TO BE REMOVED
+    "P K secosw sesinw Tp",
+    "P K secosw sesinw Tc",
+]
 
 
 class Parameterisation:
@@ -124,7 +127,6 @@ class Parameterisation:
             params_dict = self.convert_pars_to_default_parameterisation(params_dict)
         self.validate_default_parameterisation_params(params_dict)
 
-
     def __init__(self, parameterisation: str) -> None:
         """Parameterisation object handles parameter conversions.
 
@@ -145,7 +147,9 @@ class Parameterisation:
             If the parameterisation is not one of the allowed parameterisations.
         """
         if parameterisation not in ALLOWED_PARAMETERISATIONS:
-            raise ValueError(f"parameterisation {parameterisation} not recognised. Must be one of {ALLOWED_PARAMETERISATIONS}")
+            raise ValueError(
+                f"parameterisation {parameterisation} not recognised. Must be one of {ALLOWED_PARAMETERISATIONS}"
+            )
         self.parameterisation = parameterisation
         self.pars = parameterisation.split()
 
@@ -155,7 +159,13 @@ class Parameterisation:
     def __repr__(self) -> str:
         return f"Parameterisation({self.parameterisation})"
 
-    def _time_given_true_anomaly(self, true_anomaly: float | np.ndarray, period: float | np.ndarray, eccentricity: float | np.ndarray, time_peri: float | np.ndarray) -> float | np.ndarray:
+    def _time_given_true_anomaly(
+        self,
+        true_anomaly: float | np.ndarray,
+        period: float | np.ndarray,
+        eccentricity: float | np.ndarray,
+        time_peri: float | np.ndarray,
+    ) -> float | np.ndarray:
         """Calculate the time that the star will be at a given true anomaly.
 
         Parameters
@@ -179,7 +189,13 @@ class Parameterisation:
 
         return mean_anomaly * (period / (2 * np.pi)) + time_peri
 
-    def convert_tp_to_tc(self, time_peri: float | np.ndarray, period: float | np.ndarray, eccentricity: float | np.ndarray, arg_peri: float | np.ndarray) -> float | np.ndarray:
+    def convert_tp_to_tc(
+        self,
+        time_peri: float | np.ndarray,
+        period: float | np.ndarray,
+        eccentricity: float | np.ndarray,
+        arg_peri: float | np.ndarray,
+    ) -> float | np.ndarray:
         """Calculate the time of transit centre, given time of periastron passage.
 
         This is only a time of (primary) transit centre if the planet is actually
@@ -194,7 +210,13 @@ class Parameterisation:
         theta_tc = (np.pi / 2) - arg_peri  # true anomaly at time t_c (Eastman et. al. 2013)
         return self._time_given_true_anomaly(theta_tc, period, eccentricity, time_peri)
 
-    def convert_tc_to_tp(self, time_conj: float | np.ndarray, period: float | np.ndarray, eccentricity: float | np.ndarray, arg_peri: float | np.ndarray) -> float | np.ndarray:
+    def convert_tc_to_tp(
+        self,
+        time_conj: float | np.ndarray,
+        period: float | np.ndarray,
+        eccentricity: float | np.ndarray,
+        arg_peri: float | np.ndarray,
+    ) -> float | np.ndarray:
         """Calculate the time of periastron passage, given time of primary transit.
 
         Returns
@@ -213,7 +235,9 @@ class Parameterisation:
         mean_anomaly = eccentric_anomaly - (eccentricity * np.sin(eccentric_anomaly))
         return time_conj - (period / (2 * np.pi)) * mean_anomaly
 
-    def convert_secosw_sesinw_to_e_w(self, secosw: float | np.ndarray, sesinw: float | np.ndarray) -> tuple[float | np.ndarray, float | np.ndarray]:
+    def convert_secosw_sesinw_to_e_w(
+        self, secosw: float | np.ndarray, sesinw: float | np.ndarray
+    ) -> tuple[float | np.ndarray, float | np.ndarray]:
         """Convert sqrt(e)cos(w), sqrt(e)sin(w) to eccentricity and argument of periastron.
 
         Parameters
@@ -232,7 +256,9 @@ class Parameterisation:
         w = np.arctan2(sesinw, secosw)
         return e, w
 
-    def convert_e_w_to_secosw_sesinw(self, e: float | np.ndarray, w: float | np.ndarray) -> tuple[float | np.ndarray, float | np.ndarray]:
+    def convert_e_w_to_secosw_sesinw(
+        self, e: float | np.ndarray, w: float | np.ndarray
+    ) -> tuple[float | np.ndarray, float | np.ndarray]:
         """Convert eccentricity and argument of periastron to sqrt(e)cos(w), sqrt(e)sin(w).
 
         Parameters
@@ -254,7 +280,9 @@ class Parameterisation:
         sesinw = sqrt_e * np.sin(w)
         return secosw, sesinw
 
-    def convert_ecosw_esinw_to_e_w(self, ecosw: float | np.ndarray, esinw: float | np.ndarray) -> tuple[float | np.ndarray, float | np.ndarray]:
+    def convert_ecosw_esinw_to_e_w(
+        self, ecosw: float | np.ndarray, esinw: float | np.ndarray
+    ) -> tuple[float | np.ndarray, float | np.ndarray]:
         """Convert e*cos(w), e*sin(w) to eccentricity and argument of periastron.
 
         Parameters
@@ -276,7 +304,9 @@ class Parameterisation:
         w = np.arctan2(esinw, ecosw)
         return e, w
 
-    def convert_e_w_to_ecosw_esinw(self, e: float | np.ndarray, w: float | np.ndarray) -> tuple[float | np.ndarray, float | np.ndarray]:
+    def convert_e_w_to_ecosw_esinw(
+        self, e: float | np.ndarray, w: float | np.ndarray
+    ) -> tuple[float | np.ndarray, float | np.ndarray]:
         """Convert eccentricity and argument of periastron to e*cos(w), e*sin(w).
 
         Parameters
@@ -295,7 +325,9 @@ class Parameterisation:
         esinw = e * np.sin(w)
         return ecosw, esinw
 
-    def convert_pars_to_default_parameterisation(self, inpars: dict[str, float | np.ndarray]) -> dict[str, float | np.ndarray]:
+    def convert_pars_to_default_parameterisation(
+        self, inpars: dict[str, float | np.ndarray]
+    ) -> dict[str, float | np.ndarray]:
         """Convert parameters from this parameterisation to default (per k e w tp).
 
         Parameters
@@ -309,53 +341,65 @@ class Parameterisation:
             Parameters in default parameterisation (P K e w Tp)
         """
         if self.parameterisation == "P K e w Tp":
-            return {"P": inpars["P"],
-                    "K": inpars["K"],
-                    "e": inpars["e"],
-                    "w": inpars["w"],
-                    "Tp": inpars["Tp"]}
+            return {
+                "P": inpars["P"],
+                "K": inpars["K"],
+                "e": inpars["e"],
+                "w": inpars["w"],
+                "Tp": inpars["Tp"],
+            }
 
         elif self.parameterisation == "P K e w Tc":
             tp = self.convert_tc_to_tp(inpars["Tc"], inpars["P"], inpars["e"], inpars["w"])
-            return {"P": inpars["P"],
-                    "K": inpars["K"],
-                    "e": inpars["e"],
-                    "w": inpars["w"],
-                    "Tp": tp}
+            return {
+                "P": inpars["P"],
+                "K": inpars["K"],
+                "e": inpars["e"],
+                "w": inpars["w"],
+                "Tp": tp,
+            }
 
         elif self.parameterisation == "P K ecosw esinw Tp":
             e, w = self.convert_ecosw_esinw_to_e_w(inpars["ecosw"], inpars["esinw"])
-            return {"P": inpars["P"],
-                    "K": inpars["K"],
-                    "e": e,
-                    "w": w,
-                    "Tp": inpars["Tp"]}
+            return {
+                "P": inpars["P"],
+                "K": inpars["K"],
+                "e": e,
+                "w": w,
+                "Tp": inpars["Tp"],
+            }
 
         elif self.parameterisation == "P K ecosw esinw Tc":
             e, w = self.convert_ecosw_esinw_to_e_w(inpars["ecosw"], inpars["esinw"])
             tp = self.convert_tc_to_tp(inpars["Tc"], inpars["P"], e, w)
-            return {"P": inpars["P"],
-                    "K": inpars["K"],
-                    "e": e,
-                    "w": w,
-                    "Tp": tp}
+            return {
+                "P": inpars["P"],
+                "K": inpars["K"],
+                "e": e,
+                "w": w,
+                "Tp": tp,
+            }
 
         elif self.parameterisation == "P K secosw sesinw Tp":
             e, w = self.convert_secosw_sesinw_to_e_w(inpars["secosw"], inpars["sesinw"])
-            return {"P": inpars["P"],
-                    "K": inpars["K"],
-                    "e": e,
-                    "w": w,
-                    "Tp": inpars["Tp"]}
+            return {
+                "P": inpars["P"],
+                "K": inpars["K"],
+                "e": e,
+                "w": w,
+                "Tp": inpars["Tp"],
+            }
 
         elif self.parameterisation == "P K secosw sesinw Tc":
             e, w = self.convert_secosw_sesinw_to_e_w(inpars["secosw"], inpars["sesinw"])
             tp = self.convert_tc_to_tp(inpars["Tc"], inpars["P"], e, w)
-            return {"P": inpars["P"],
-                    "K": inpars["K"],
-                    "e": e,
-                    "w": w,
-                    "Tp": tp}
+            return {
+                "P": inpars["P"],
+                "K": inpars["K"],
+                "e": e,
+                "w": w,
+                "Tp": tp,
+            }
 
         else:
             raise ValueError(f"parameterisation {self.parameterisation} not recognised")
@@ -377,49 +421,56 @@ class Parameterisation:
             return {key: default_pars[key] for key in self.pars}
 
         elif self.parameterisation == "P K e w Tc":
-            tc = self.convert_tp_to_tc(default_pars["Tp"], default_pars["P"],
-                                      default_pars["e"], default_pars["w"])
-            return {"P": default_pars["P"],
-                    "K": default_pars["K"],
-                    "e": default_pars["e"],
-                    "w": default_pars["w"],
-                    "Tc": tc}
+            tc = self.convert_tp_to_tc(default_pars["Tp"], default_pars["P"], default_pars["e"], default_pars["w"])
+            return {
+                "P": default_pars["P"],
+                "K": default_pars["K"],
+                "e": default_pars["e"],
+                "w": default_pars["w"],
+                "Tc": tc,
+            }
 
         elif self.parameterisation == "P K ecosw esinw Tp":
             ecosw, esinw = self.convert_e_w_to_ecosw_esinw(default_pars["e"], default_pars["w"])
-            return {"P": default_pars["P"],
-                    "K": default_pars["K"],
-                    "ecosw": ecosw,
-                    "esinw": esinw,
-                    "Tp": default_pars["Tp"]}
+            return {
+                "P": default_pars["P"],
+                "K": default_pars["K"],
+                "ecosw": ecosw,
+                "esinw": esinw,
+                "Tp": default_pars["Tp"],
+            }
 
         elif self.parameterisation == "P K ecosw esinw Tc":
             ecosw, esinw = self.convert_e_w_to_ecosw_esinw(default_pars["e"], default_pars["w"])
-            tc = self.convert_tp_to_tc(default_pars["Tp"], default_pars["P"],
-                                      default_pars["e"], default_pars["w"])
-            return {"P": default_pars["P"],
-                    "K": default_pars["K"],
-                    "ecosw": ecosw,
-                    "esinw": esinw,
-                    "Tc": tc}
+            tc = self.convert_tp_to_tc(default_pars["Tp"], default_pars["P"], default_pars["e"], default_pars["w"])
+            return {
+                "P": default_pars["P"],
+                "K": default_pars["K"],
+                "ecosw": ecosw,
+                "esinw": esinw,
+                "Tc": tc,
+            }
 
         elif self.parameterisation == "P K secosw sesinw Tp":
             secosw, sesinw = self.convert_e_w_to_secosw_sesinw(default_pars["e"], default_pars["w"])
-            return {"P": default_pars["P"],
-                    "K": default_pars["K"],
-                    "secosw": secosw,
-                    "sesinw": sesinw,
-                    "Tp": default_pars["Tp"]}
+            return {
+                "P": default_pars["P"],
+                "K": default_pars["K"],
+                "secosw": secosw,
+                "sesinw": sesinw,
+                "Tp": default_pars["Tp"],
+            }
 
         elif self.parameterisation == "P K secosw sesinw Tc":
             secosw, sesinw = self.convert_e_w_to_secosw_sesinw(default_pars["e"], default_pars["w"])
-            tc = self.convert_tp_to_tc(default_pars["Tp"], default_pars["P"],
-                                      default_pars["e"], default_pars["w"])
-            return {"P": default_pars["P"],
-                    "K": default_pars["K"],
-                    "secosw": secosw,
-                    "sesinw": sesinw,
-                    "Tc": tc}
+            tc = self.convert_tp_to_tc(default_pars["Tp"], default_pars["P"], default_pars["e"], default_pars["w"])
+            return {
+                "P": default_pars["P"],
+                "K": default_pars["K"],
+                "secosw": secosw,
+                "sesinw": sesinw,
+                "Tc": tc,
+            }
 
         else:
             raise ValueError(f"parameterisation {self.parameterisation} not recognised")
@@ -578,7 +629,7 @@ def param_key_to_latex(param_key: str) -> str:
 
     for time_prefix, time_letter in (("Tc", "C"), ("Tp", "P")):
         if param_key.startswith(time_prefix):
-            planet_letter = param_key[len(time_prefix):].lstrip("_")
+            planet_letter = param_key[len(time_prefix) :].lstrip("_")
 
             # check if there's a planet letter
             if planet_letter:
@@ -592,10 +643,10 @@ def param_key_to_latex(param_key: str) -> str:
     # further underscore ('HARPS_15'), hence the dedicated helper.
 
     if param_key.startswith("jit_"):
-        instrument = param_key[len("jit_"):]
+        instrument = param_key[len("jit_") :]
         return rf"$\sigma_{{{_instrument_subscript_latex(instrument)}}}$"
     if param_key.startswith("g_"):
-        instrument = param_key[len("g_"):]
+        instrument = param_key[len("g_") :]
         return rf"$\gamma_{{{_instrument_subscript_latex(instrument)}}}$"
 
     # ---- 4. Table-driven: orbital parameters ------------------------------
@@ -750,9 +801,7 @@ class Parameter:
             If `fixed` is not a Python bool.
         """
         if type(fixed) is not bool:
-            raise TypeError(
-                f"fixed must be True or False, not {fixed!r} of type {type(fixed)!r}."
-            )
+            raise TypeError(f"fixed must be True or False, not {fixed!r} of type {type(fixed)!r}.")
         self.value = value
         self.fixed = fixed
 
