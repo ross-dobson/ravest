@@ -68,12 +68,11 @@ select = ["E", "F", "W", "I", "D", "ANN", "A", "ARG", "B", "C4", "EXE", "FURB", 
           "LOG", "NPY", "PD", "PERF", "PGH", "PIE", "PLC", "PLE", "PLW", "PT", "PTH", "RET",
           "RUF", "SIM", "UP"]
 ignore = [
-    "E501",     # line length: not yet enforced
     "D105",     # magic-method docstrings would be filler
     "PLC0415",  # imports inside functions are deliberate (mostly tests)
     "LOG015",   # root-logger calls: until the package gets its own logger
     "G004",     # f-strings in logging calls: same
-    "NPY002",   # legacy np.random calls: switching changes random streams
+    "NPY002",   # legacy np.random calls: emcee draws from np.random, so np.random.seed controls a whole fit
     "RET504",   # a named result before return documents what is returned
     "RET505", "RET506", "RET507", "RET508",  # an explicit else shows the case split
     "SIM108",   # ternary or if/else block: choose whichever is clearer, case by case
