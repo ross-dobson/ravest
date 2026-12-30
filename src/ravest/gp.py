@@ -1,5 +1,5 @@
 """Gaussian Process kernel management for radial velocity fitting."""
-# gp.py
+
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 
@@ -38,19 +38,22 @@ def _build_matern32(params: Mapping[str, ArrayLike]) -> kernels.Kernel:
 
 def _build_matern32_quasiseparable(params: Mapping[str, ArrayLike]) -> kernels.Kernel:
     """Build the Matern32_QuasiSeparable kernel."""
-    # LaTeX: A^2 (1 + \frac{\sqrt{3} |x_i - x_j|}{\lambda}) \exp{ - \frac{\sqrt{3} |x_i - x_j|}{\lambda}}, as the Matern32 kernel
+    # LaTeX: A^2 (1 + \frac{\sqrt{3} |x_i - x_j|}{\lambda})
+    #        \exp{ - \frac{\sqrt{3} |x_i - x_j|}{\lambda}}, as the Matern32 kernel
     return jnp.square(params["gp_A"]) * quasisep.Matern32(scale=params["gp_lambda"])
 
 
 def _build_matern52(params: Mapping[str, ArrayLike]) -> kernels.Kernel:
     """Build the Matern52 kernel."""
-    # LaTeX: A^2 (1 + \frac{\sqrt{5} |x_i - x_j|}{\lambda} + \frac{5 (x_i - x_j)^2}{3 \lambda^2}) \exp{ - \frac{\sqrt{5} |x_i - x_j|}{\lambda}}
+    # LaTeX: A^2 (1 + \frac{\sqrt{5} |x_i - x_j|}{\lambda} + \frac{5 (x_i - x_j)^2}{3 \lambda^2})
+    #        \exp{ - \frac{\sqrt{5} |x_i - x_j|}{\lambda}}
     return jnp.square(params["gp_A"]) * kernels.Matern52(scale=params["gp_lambda"])
 
 
 def _build_matern52_quasiseparable(params: Mapping[str, ArrayLike]) -> kernels.Kernel:
     """Build the Matern52_QuasiSeparable kernel."""
-    # LaTeX: A^2 (1 + \frac{\sqrt{5} |x_i - x_j|}{\lambda} + \frac{5 (x_i - x_j)^2}{3 \lambda^2}) \exp{ - \frac{\sqrt{5} |x_i - x_j|}{\lambda}}, as the Matern52 kernel
+    # LaTeX: A^2 (1 + \frac{\sqrt{5} |x_i - x_j|}{\lambda} + \frac{5 (x_i - x_j)^2}{3 \lambda^2})
+    #        \exp{ - \frac{\sqrt{5} |x_i - x_j|}{\lambda}}, as the Matern52 kernel
     return jnp.square(params["gp_A"]) * quasisep.Matern52(scale=params["gp_lambda"])
 
 
@@ -72,26 +75,27 @@ def _build_periodic(params: Mapping[str, ArrayLike]) -> kernels.Kernel:
 
 def _build_quasiperiodic(params: Mapping[str, ArrayLike]) -> kernels.Kernel:
     """Build the Quasiperiodic kernel."""
-    # LaTeX: exp{ - \frac{(x_i - x_j)^2}{2 {l}^2}}
+    # LaTeX: \exp{ - \frac{(x_i - x_j)^2}{2 {l}^2}}
     # where tinygp's "scale" l = our "gp_lambda_e"
     exp_squared = kernels.ExpSquared(scale=params["gp_lambda_e"])
 
-    # LaTeX: exp{ - \Gamma \sin^2{\pi \frac{x_i-x_j}{P}}}
+    # LaTeX: \exp{ - \Gamma \sin^2{\pi \frac{x_i-x_j}{P}}}
     # where tinygp's "scale" P = our "gp_P" P_GP
     # where tinygp's "gamma" = 1 / (2 {\lambda_p}^2)
     gamma = 1 / (2 * jnp.square(params["gp_lambda_p"]))
     exp_sine_squared = kernels.ExpSineSquared(scale=params["gp_P"], gamma=gamma)
 
-    # LaTeX A^2 * \exp{ - \frac{(x_i - x_j)^2}{2 {\lambda_e}^2}} * exp{ - \frac{\sin^2{\pi \frac{x_i-x_j}{P}}} {2 {\lambda_p}^2}}
+    # LaTeX: A^2 * \exp{ - \frac{(x_i - x_j)^2}{2 {\lambda_e}^2}}
+    #        * \exp{ - \frac{\sin^2{\pi \frac{x_i-x_j}{P}}} {2 {\lambda_p}^2}}
     return jnp.square(params["gp_A"]) * exp_sine_squared * exp_squared
 
 
 def _build_qpcosine(params: Mapping[str, ArrayLike]) -> kernels.Kernel:
     """Build the QPCosine kernel (Nicholson & Aigrain 2022 form)."""
-    # LaTeX: exp{ - \frac{(x_i - x_j)^2}{2 {\lambda_e}^2}}
+    # LaTeX: \exp{ - \frac{(x_i - x_j)^2}{2 {\lambda_e}^2}}
     exp_squared = kernels.ExpSquared(scale=params["gp_lambda_e"])
 
-    # LaTeX: exp{ - \frac{\sin^2{\pi \frac{x_i-x_j}{P}}} {2 {\lambda_p}^2}}, as in the Quasiperiodic kernel
+    # LaTeX: \exp{ - \frac{\sin^2{\pi \frac{x_i-x_j}{P}}} {2 {\lambda_p}^2}}, as in the Quasiperiodic kernel
     gamma = 1 / (2 * jnp.square(params["gp_lambda_p"]))
     exp_sine_squared = kernels.ExpSineSquared(scale=params["gp_P"], gamma=gamma)
 
@@ -99,7 +103,8 @@ def _build_qpcosine(params: Mapping[str, ArrayLike]) -> kernels.Kernel:
     # where tinygp's Cosine "scale" = P / 2
     cosine = kernels.Cosine(scale=params["gp_P"] / 2)
 
-    # LaTeX: A^2 \exp{ - \frac{(x_i - x_j)^2}{2 {\lambda_e}^2}} [\exp{ - \frac{\sin^2{\pi \frac{x_i-x_j}{P}}} {2 {\lambda_p}^2}} + f \cos{4 \pi \frac{x_i-x_j}{P}}]
+    # LaTeX: A^2 \exp{ - \frac{(x_i - x_j)^2}{2 {\lambda_e}^2}}
+    #        [\exp{ - \frac{\sin^2{\pi \frac{x_i-x_j}{P}}} {2 {\lambda_p}^2}} + f \cos{4 \pi \frac{x_i-x_j}{P}}]
     return jnp.square(params["gp_A"]) * exp_squared * (exp_sine_squared + params["gp_f"] * cosine)
 
 
@@ -107,10 +112,11 @@ def _build_celerite_qp_quasiseparable(params: Mapping[str, ArrayLike]) -> kernel
     """Build the CeleriteQP_QuasiSeparable kernel (Foreman-Mackey et al. 2017, eq. 56)."""
     # LaTeX: \frac{B}{2 + C} \exp{ - \frac{|x_i - x_j|}{\lambda}} [\cos{2 \pi \frac{x_i-x_j}{P}} + 1 + C], with B = A^2
     b, c, lam = jnp.square(params["gp_A"]), params["gp_C"], params["gp_lambda"]
-    # the non-oscillating part, B (1 + C) / (2 + C) e^{-tau / lambda}, plus the oscillating part as a
-    # celerite term a e^{-c tau} cos(d tau) (b = 0)
-    return (b * (1 + c) / (2 + c) * quasisep.Exp(scale=lam)
-            + quasisep.Celerite(a=b / (2 + c), b=0.0, c=1 / lam, d=2 * jnp.pi / params["gp_P"]))
+    # the non-oscillating part, B (1 + C) / (2 + C) e^{-tau / lambda}
+    non_oscillating = b * (1 + c) / (2 + c) * quasisep.Exp(scale=lam)
+    # the oscillating part, as a celerite term a e^{-c tau} cos(d tau) (b = 0)
+    oscillating = quasisep.Celerite(a=b / (2 + c), b=0.0, c=1 / lam, d=2 * jnp.pi / params["gp_P"])
+    return non_oscillating + oscillating
 
 
 def _build_sho_quasiseparable(params: Mapping[str, ArrayLike]) -> kernels.Kernel:
@@ -125,11 +131,12 @@ def _build_double_sho_quasiseparable(params: Mapping[str, ArrayLike]) -> kernels
     # main mode: Q_1 = 1/2 + Q_0 + \delta Q, damped oscillations at P, variance A^2 / (1 + f)
     q1 = 0.5 + params["gp_Q0"] + params["gp_dQ"]
     w1 = 4 * jnp.pi * q1 / (period * jnp.sqrt(4 * jnp.square(q1) - 1))
+    main_mode = quasisep.SHO(omega=w1, quality=q1, sigma=amp / jnp.sqrt(1 + f))
     # half-period mode: Q_2 = 1/2 + Q_0 (also in w_2, as celerite2's code), at P / 2, variance f A^2 / (1 + f)
     q2 = 0.5 + params["gp_Q0"]
     w2 = 8 * jnp.pi * q2 / (period * jnp.sqrt(4 * jnp.square(q2) - 1))
-    return (quasisep.SHO(omega=w1, quality=q1, sigma=amp / jnp.sqrt(1 + f))
-            + quasisep.SHO(omega=w2, quality=q2, sigma=amp * jnp.sqrt(f / (1 + f))))
+    half_period_mode = quasisep.SHO(omega=w2, quality=q2, sigma=amp * jnp.sqrt(f / (1 + f)))
+    return main_mode + half_period_mode
 
 
 _KERNELS: dict[str, _KernelEntry] = {
@@ -143,11 +150,11 @@ _KERNELS: dict[str, _KernelEntry] = {
     "Periodic": _KernelEntry(("gp_A", "gp_P", "gp_lambda_p"), _build_periodic),
     "Quasiperiodic": _KernelEntry(("gp_A", "gp_P", "gp_lambda_e", "gp_lambda_p"), _build_quasiperiodic),
     "QPCosine": _KernelEntry(("gp_A", "gp_P", "gp_lambda_e", "gp_lambda_p", "gp_f"), _build_qpcosine),
-    "CeleriteQP_QuasiSeparable": _KernelEntry(("gp_A", "gp_P", "gp_lambda", "gp_C"),
-                                              _build_celerite_qp_quasiseparable),
+    "CeleriteQP_QuasiSeparable": _KernelEntry(("gp_A", "gp_P", "gp_lambda", "gp_C"), _build_celerite_qp_quasiseparable),
     "SHO_QuasiSeparable": _KernelEntry(("gp_A", "gp_rho", "gp_Q"), _build_sho_quasiseparable),
-    "DoubleSHO_QuasiSeparable": _KernelEntry(("gp_A", "gp_P", "gp_Q0", "gp_dQ", "gp_f"),
-                                             _build_double_sho_quasiseparable),
+    "DoubleSHO_QuasiSeparable": _KernelEntry(
+        ("gp_A", "gp_P", "gp_Q0", "gp_dQ", "gp_f"), _build_double_sho_quasiseparable
+    ),
 }
 SUPPORTED_KERNELS = list(_KERNELS)
 
@@ -422,8 +429,7 @@ class GPKernel:
             If kernel_type is not supported
         """
         if kernel_type not in _KERNELS:
-            raise ValueError(f"Unsupported kernel type: {kernel_type}. "
-                             f"Supported kernels: {SUPPORTED_KERNELS}")
+            raise ValueError(f"Unsupported kernel type: {kernel_type}. Supported kernels: {SUPPORTED_KERNELS}")
         self._kernel_type = kernel_type
 
     @property

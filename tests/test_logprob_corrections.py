@@ -174,7 +174,8 @@ class TestSinglePlanetCases:
 class TestTwoPlanetCases:
     """Two-planet log-posterior correction cases, including the mixed-case regression."""
 
-    def _two_planet_params_and_priors(self, secosw_priors: dict, e_priors: dict, letters: list[str]) -> tuple[dict, dict]:
+    def _two_planet_params_and_priors(self, secosw_priors: dict, e_priors: dict,
+                                      letters: list[str]) -> tuple[dict, dict]:
         params = {
             "g_HARPS": Parameter(0.0, fixed=True),
             "gd": Parameter(0.0, fixed=True),

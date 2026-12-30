@@ -49,6 +49,13 @@ repos:
         args: [ --fix, --unsafe-fixes ]
         types_or: [ python, pyi, jupyter ]
         stages: [ manual ]  # Skipped at commit; run: poetry run pre-commit run ruff-unsafe-fix --hook-stage manual --files <path>
-    # # Run the formatter.
-    # -   id: ruff-format
-    #     types_or: [ python, pyi ]  # Don't run on Jupyter notebooks
+    # Run the formatter. pyproject.toml excludes the tests and notebooks.
+    -   id: ruff-format
+        types_or: [ python, pyi ]
+    # Show what the formatter would change in the notebooks: manual stage only, changes nothing.
+    -   id: ruff-format
+        alias: ruff-format-notebooks
+        name: ruff format --diff (notebooks)
+        args: [ --diff, --config, 'format.exclude = []' ]
+        types_or: [ jupyter ]
+        stages: [ manual ]  # Skipped at commit; run: poetry run pre-commit run ruff-format-notebooks --hook-stage manual --all-files

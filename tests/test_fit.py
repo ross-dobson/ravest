@@ -229,10 +229,12 @@ class TestFitter:
         params["g"] = Parameter(0.0, fixed=False)
         params["jit"] = Parameter(1.0, fixed=False)
 
-        with pytest.raises(ValueError, match=r"Single-instrument 'g' and 'jit' parameters are no longer supported.*g_HARPS.*jit_HARPS"):
+        with pytest.raises(ValueError, match=r"Single-instrument 'g' and 'jit' parameters are no longer supported"
+                                             r".*g_HARPS.*jit_HARPS"):
             fitter.params = params
 
-    def test_add_params_legacy_partial_multi_instrument(self, test_data_multi_instrument, test_circular_params_multi_instrument) -> None:
+    def test_add_params_legacy_partial_multi_instrument(self, test_data_multi_instrument,
+                                                        test_circular_params_multi_instrument) -> None:
         """Test error when legacy g/jit are used for one instrument in a multi-instrument setup.
 
         User provides g_HARPS/jit_HARPS correctly, but g/jit instead of g_HIRES/jit_HIRES.
@@ -250,7 +252,8 @@ class TestFitter:
         with pytest.raises(ValueError, match="Single-instrument 'g' and 'jit' parameters are no longer supported"):
             fitter.params = params
 
-    def test_add_params_legacy_alongside_correct_multi_instrument(self, test_data_multi_instrument, test_circular_params_multi_instrument) -> None:
+    def test_add_params_legacy_alongside_correct_multi_instrument(self, test_data_multi_instrument,
+                                                                  test_circular_params_multi_instrument) -> None:
         """Test error when legacy g/jit are provided alongside all correct per-instrument params.
 
         All 11 required parameters are present, but g and jit are also included.
@@ -791,7 +794,8 @@ class TestFitterIntegration:
         assert len(fitter.priors) == 3   # K_b, K_c, jit_HARPS
         assert len(fitter.free_params_names) == 3
 
-    def test_multi_instrument_setup(self, test_data_multi_instrument, test_circular_params_multi_instrument, test_simple_priors_multi_instrument) -> None:
+    def test_multi_instrument_setup(self, test_data_multi_instrument, test_circular_params_multi_instrument,
+                                    test_simple_priors_multi_instrument) -> None:
         """Test setup with multiple instruments."""
         fitter = Fitter(["b"], Parameterisation("P K e w Tc"))
 
@@ -1527,7 +1531,8 @@ class TestCalculateAutocorrEstimates:
         expected_lines = []
         previous = None
         for step, tau in zip([100, 150, 200, 250, 300], taus, strict=True):
-            expected_lines.append(Fitter._assess_convergence(step, np.array(tau), previous, fitted.free_params_names)[1])
+            expected_lines.append(Fitter._assess_convergence(step, np.array(tau), previous,
+                                                             fitted.free_params_names)[1])
             previous = np.array(tau)
         messages = [r.getMessage() for r in caplog.records]
         assert messages == [
@@ -2014,7 +2019,8 @@ class TestRVCalculations:
         frozen = {"P_b": 2.0, "K_b": 5.0, "e_b": 0.0, "w_b": np.pi / 2, "Tc_b": 0.0}
 
         with pytest.warns(UserWarning, match="already fixed, not free"):
-            rv_samples = fitter.calculate_rv_planet_from_samples('b', times, discard_start=10, thin=5, freeze_params=frozen)
+            rv_samples = fitter.calculate_rv_planet_from_samples('b', times, discard_start=10, thin=5,
+                                                                 freeze_params=frozen)
 
         # With every planet parameter frozen, the planet RV no longer depends on
         # the sample, so all rows are identical and match a single custom calc.
@@ -2033,8 +2039,10 @@ class TestRVCalculations:
         samples_dict = fitter.get_samples_dict(discard_start=10, thin=5)
         k_med = float(np.median(samples_dict["K_b"]))
 
-        rv_none = fitter.calculate_rv_planet_from_samples('b', times, discard_start=10, thin=5, freeze_params={"K_b": None})
-        rv_val = fitter.calculate_rv_planet_from_samples('b', times, discard_start=10, thin=5, freeze_params={"K_b": k_med})
+        rv_none = fitter.calculate_rv_planet_from_samples('b', times, discard_start=10, thin=5,
+                                                          freeze_params={"K_b": None})
+        rv_val = fitter.calculate_rv_planet_from_samples('b', times, discard_start=10, thin=5,
+                                                         freeze_params={"K_b": k_med})
         np.testing.assert_allclose(rv_none, rv_val, atol=1e-12)
 
     def test_calculate_rv_planet_from_samples_no_freeze_unchanged(self, setup_fitter_for_rv):
@@ -3047,7 +3055,8 @@ class TestGPRVCalculations:
             "jit_HARPS": Parameter(1.0, fixed=False),
         }
         fitter.params = params | test_gp_hyperparams
-        fitter.priors = {"K_b": ravest.prior.Uniform(0, 20), "jit_HARPS": ravest.prior.Uniform(0, 5)} | test_gp_hyperpriors
+        fitter.priors = {"K_b": ravest.prior.Uniform(0, 20),
+                         "jit_HARPS": ravest.prior.Uniform(0, 5)} | test_gp_hyperpriors
 
         times = np.array([0.0, 1.0, 2.0, 3.0])
         params_dict = fitter.build_params_dict(fitter.free_params_values)
@@ -3207,7 +3216,8 @@ class TestGPRVCalculations:
         frozen = {"P_b": 2.0, "K_b": 5.0, "e_b": 0.0, "w_b": np.pi / 2, "Tc_b": 0.0}
 
         with pytest.warns(UserWarning, match="already fixed, not free"):
-            rv_samples = fitter.calculate_rv_planet_from_samples('b', times, discard_start=10, thin=5, progress=False, freeze_params=frozen)
+            rv_samples = fitter.calculate_rv_planet_from_samples('b', times, discard_start=10, thin=5, progress=False,
+                                                                 freeze_params=frozen)
 
         # With every planet parameter frozen, the planet RV no longer depends on
         # the sample, so all rows are identical and match a single custom calc.
@@ -3226,9 +3236,11 @@ class TestGPRVCalculations:
 
         # None -> median, and explicit float, both accepted
         with pytest.warns(UserWarning, match="already fixed, not free"):
-            fitter.plot_posterior_phase('b', discard_start=10, thin=5, n_smooth=50, freeze_params={"P_b": None, "Tc_b": None})
+            fitter.plot_posterior_phase('b', discard_start=10, thin=5, n_smooth=50,
+                                        freeze_params={"P_b": None, "Tc_b": None})
         with pytest.warns(UserWarning, match="already fixed, not free"):
-            fitter.plot_posterior_phase('b', discard_start=10, thin=5, n_smooth=50, freeze_params={"P_b": 2.0, "Tc_b": 0.0})
+            fitter.plot_posterior_phase('b', discard_start=10, thin=5, n_smooth=50,
+                                        freeze_params={"P_b": 2.0, "Tc_b": 0.0})
 
 
 class TestGPFitterNdim:

@@ -1,0 +1,9 @@
+# Commits that only change the layout of the code, for git blame to skip.
+# Recent versions of git use this file automatically. For older versions, run:
+#     git config blame.ignoreRevsFile .git-blame-ignore-revs
+
+# style: format with ruff
+7c6de7420533aebfacb72be0950282788c71edf7
+
+# docs: unwrap CONTRIBUTING.md
+e34598388fcde3deee8291f5ced8e994d35068e4

@@ -1,10 +1,20 @@
 """Prior probability distributions for Bayesian fitting."""
-# prior.py
+
 import numpy as np
 from scipy.special import gammaln, logsumexp, xlog1py, xlogy
 from scipy.stats import halfnorm, rayleigh, truncnorm
 
-PRIOR_FUNCTIONS = ["Uniform", "EccentricityUniform", "Normal", "TruncatedNormal", "HalfNormal", "Rayleigh", "VanEylen19Mixture", "Beta"]
+PRIOR_FUNCTIONS = [
+    "Uniform",
+    "EccentricityUniform",
+    "Normal",
+    "TruncatedNormal",
+    "HalfNormal",
+    "Rayleigh",
+    "VanEylen19Mixture",
+    "Beta",
+]
+
 
 class Uniform:
     r"""Log of uniform prior distribution, with closed (inclusive) interval [a,b].
@@ -21,7 +31,7 @@ class Uniform:
     .. math::
 
         \log p(x) = -\log{(b - a)} \quad \text{for} \quad a \leq x \leq b \\
-        -\inf \quad \text{otherwise}
+        -\infty \quad \text{otherwise}
 
     Uses closed interval [a, b] - both boundary values are included. Note that
     for usage on eccentricity, we recommend EccentricityUniform instead, which
@@ -83,7 +93,7 @@ class EccentricityUniform:
     .. math::
 
         \log p(x) = -\log{b} \quad \text{for} \quad 0 \leq x < b \\
-        -\inf \quad \text{otherwise}
+        -\infty \quad \text{otherwise}
 
     Parameters
     ----------
@@ -153,7 +163,7 @@ class Normal:
             raise ValueError(f"Standard deviation must be positive, got {std}")
         self.mean = mean
         self.std = std
-        self._log_norm_const = 0.5 * np.log((self.std**2)*2.*np.pi)
+        self._log_norm_const = 0.5 * np.log((self.std**2) * 2.0 * np.pi)
 
     def __call__(self, value: float) -> float:
         """Calculate log Normal prior probability.
@@ -168,8 +178,7 @@ class Normal:
         float
             Log prior probability
         """
-        return -0.5 * ((value - self.mean) / self.std)**2 - self._log_norm_const
-
+        return -0.5 * ((value - self.mean) / self.std) ** 2 - self._log_norm_const
 
     def __repr__(self) -> str:
         return f"Normal(mean={self.mean}, std={self.std})"
@@ -182,7 +191,9 @@ class TruncatedNormal:
 
     .. math::
 
-        p(x) = \frac{\phi\left(\frac{x - \mu}{\sigma}\right)}{\sigma \left[\Phi\left(\frac{b - \mu}{\sigma}\right) - \Phi\left(\frac{a - \mu}{\sigma}\right)\right]} \quad \text{for} \quad a \leq x \leq b \\
+        p(x) = \frac{\phi\left(\frac{x - \mu}{\sigma}\right)}
+            {\sigma \left[\Phi\left(\frac{b - \mu}{\sigma}\right) - \Phi\left(\frac{a - \mu}{\sigma}\right)\right]}
+            \quad \text{for} \quad a \leq x \leq b \\
         0 \quad \text{otherwise}
 
     where lowercase phi is the standard normal PDF and uppercase Phi is the
@@ -192,8 +203,10 @@ class TruncatedNormal:
 
     .. math::
 
-        \log p(x) = \log\phi\left(\frac{x - \mu}{\sigma}\right) - \log\sigma - \log\left[\Phi\left(\frac{b - \mu}{\sigma}\right) - \Phi\left(\frac{a - \mu}{\sigma}\right)\right] \quad \text{for} \quad a \leq x \leq b \\
-        -\inf \quad \text{otherwise}
+        \log p(x) = \log\phi\left(\frac{x - \mu}{\sigma}\right) - \log\sigma
+            - \log\left[\Phi\left(\frac{b - \mu}{\sigma}\right) - \Phi\left(\frac{a - \mu}{\sigma}\right)\right]
+            \quad \text{for} \quad a \leq x \leq b \\
+        -\infty \quad \text{otherwise}
 
     This provides a proper probability distribution that integrates to 1 over
     [a, b]. This is useful for parameters e.g. that can't go negative or
@@ -263,8 +276,9 @@ class HalfNormal:
 
     .. math::
 
-        \log p(x) = \log(2) - \log(\sigma) - \frac{1}{2}\log(2\pi) - \frac{x^2}{2\sigma^2} \quad \text{for} \quad x \geq 0 \\
-        -\inf \quad \text{otherwise}
+        \log p(x) = \log(2) - \log(\sigma) - \frac{1}{2}\log(2\pi) - \frac{x^2}{2\sigma^2}
+            \quad \text{for} \quad x \geq 0 \\
+        -\infty \quad \text{otherwise}
 
     This is equivalent to a Normal distribution with mean=0 that has been
     truncated at x=0 to only allow non-negative values (equivalently, the
@@ -321,7 +335,7 @@ class Rayleigh:
     .. math::
 
         \log p(x) = \log(x) - 2\log(\sigma) - \frac{x^2}{2\sigma^2} \quad \text{for} \quad x \geq 0 \\
-        -\inf \quad \text{otherwise}
+        -\infty \quad \text{otherwise}
 
     Parameters
     ----------
@@ -375,13 +389,15 @@ class VanEylen19Mixture:
 
     .. math::
 
-        p(x) = (1-f) \cdot p_{\text{HalfNormal}}(x; \sigma_{\text{normal}}) + f \cdot p_{\text{Rayleigh}}(x; \sigma_{\text{rayleigh}})
+        p(x) = (1-f) \cdot p_{\text{HalfNormal}}(x; \sigma_{\text{normal}})
+            + f \cdot p_{\text{Rayleigh}}(x; \sigma_{\text{rayleigh}})
 
     The log probability is:
 
     .. math::
 
-        \log p(x) = \log\left[(1-f) \cdot p_{\text{HalfNormal}}(x; \sigma_{\text{normal}}) + f \cdot p_{\text{Rayleigh}}(x; \sigma_{\text{rayleigh}})\right]
+        \log p(x) = \log\left[(1-f) \cdot p_{\text{HalfNormal}}(x; \sigma_{\text{normal}})
+            + f \cdot p_{\text{Rayleigh}}(x; \sigma_{\text{rayleigh}})\right]
 
     where:
     - f = 0 indicates a pure half-Normal distribution (low eccentricities)
@@ -460,7 +476,7 @@ class Beta:
     .. math::
 
         \log p(x) = (a - 1)\log(x) + (b - 1)\log(1-x) - \log B(a,b) \quad \text{for} \quad 0 \leq x \leq 1 \\
-        -\inf \quad \text{otherwise}
+        -\infty \quad \text{otherwise}
 
     Parameters
     ----------

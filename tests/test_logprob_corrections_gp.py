@@ -116,7 +116,8 @@ class TestSinglePlanetCasesGP:
         }
         free_params_names = ["K_b", "secosw_b", "sesinw_b"]
         lp = _build_gp_log_posterior(
-            ["b"], Parameterisation("P K secosw sesinw Tc"), priors, fixed_params, free_params_names, simple_gp_test_data
+            ["b"], Parameterisation("P K secosw sesinw Tc"), priors, fixed_params,
+            free_params_names, simple_gp_test_data
         )
 
         assert lp._logprob_jacobian_correction == 0.0
@@ -134,7 +135,8 @@ class TestSinglePlanetCasesGP:
         }
         free_params_names = ["K_b", "secosw_b", "sesinw_b"]
         lp = _build_gp_log_posterior(
-            ["b"], Parameterisation("P K secosw sesinw Tc"), priors, fixed_params, free_params_names, simple_gp_test_data
+            ["b"], Parameterisation("P K secosw sesinw Tc"), priors, fixed_params,
+            free_params_names, simple_gp_test_data
         )
 
         assert np.isclose(lp._logprob_jacobian_correction, LOG_2)
@@ -168,7 +170,8 @@ class TestMixedTwoPlanetCaseGP:
         }
         free_params_names = ["K_b", "secosw_b", "sesinw_b", "K_c", "secosw_c", "sesinw_c", "jit_HARPS"]
         lp = _build_gp_log_posterior(
-            ["b", "c"], Parameterisation("P K secosw sesinw Tc"), priors, fixed_params, free_params_names, simple_gp_test_data
+            ["b", "c"], Parameterisation("P K secosw sesinw Tc"), priors, fixed_params,
+            free_params_names, simple_gp_test_data
         )
 
         assert np.isclose(lp._logprob_jacobian_correction, LOG_2)
@@ -202,5 +205,6 @@ class TestUnsupportedPriorRaisesGP:
 
         with pytest.raises(NotImplementedError, match=r"e_b.*w_b"):
             _build_gp_log_posterior(
-                ["b"], Parameterisation("P K secosw sesinw Tc"), priors, fixed_params, free_params_names, simple_gp_test_data
+                ["b"], Parameterisation("P K secosw sesinw Tc"), priors, fixed_params,
+                free_params_names, simple_gp_test_data
             )
