@@ -41,6 +41,7 @@ Ready to contribute? Here's how to set up `ravest` for local development.
 
     ```console
     $ poetry install
+    $ poetry run pre-commit install
     ```
 
 3. Use `git` (or similar) to create a branch for local development and make your changes:
@@ -49,9 +50,24 @@ Ready to contribute? Here's how to set up `ravest` for local development.
     $ git checkout -b name-of-your-bugfix-or-feature
     ```
 
-4. When you're done making changes, check that your changes conform to any code formatting requirements and pass any tests.
+4. Make sure the pre-commit hooks and the tests pass:
+
+    ```console
+    $ poetry run pre-commit run --all-files
+    $ poetry run pytest
+    ```
 
 5. Commit your changes and open a pull request.
+
+## Code style
+
+Ravest uses ruff for linting and formatting, run through pre-commit; its rules are in `pyproject.toml`.
+
+* Lines are at most 120 characters, in code, comments and docstrings alike. Docstrings follow the numpydoc style.
+* At each commit, ruff checks the staged files, applies its safe fixes and formats the code. If anything changes, the commit stops: check the changes with `git diff`, stage them, and commit again.
+* The tests and example notebooks are checked but not formatted, so please lay them out by hand to read well.
+* Unsafe fixes are reported but not applied. To apply them to a file, run `poetry run pre-commit run ruff-unsafe-fix --hook-stage manual --files <path>` and review the result.
+* To run every hook on every file: `poetry run pre-commit run --all-files`.
 
 ## Pull Request Guidelines
 
